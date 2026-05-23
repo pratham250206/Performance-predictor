@@ -1,0 +1,832 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+import plotly.express as px
+import plotly.graph_objects as go
+import torch
+import os
+import pickle
+from sklearn.metrics import confusion_matrix, accuracy_score, precision_recall_fscore_support
+
+# Custom Imports
+from data.student_data_generator import StudentDataGenerator
+from models.ml_pipeline import MLPipeline
+from models.dl_pipeline import StudentDataset, MLPClassifier, HybridCNNLSTM, train_dl_model, evaluate_dl_model
+from models.explainers import XAIExplainer
+from utils.recommendations import RecommendationEngine
+from utils.report_generator import AcademicReportGenerator
+
+# ==========================================
+# PAGE SETTINGS & GLASSMORPHISM DESIGN SYSTEM
+# ==========================================
+st.set_page_config(
+    page_title="EduPredict: Explainable AI Student Performance Platform",
+    page_icon="🎓",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Dark style injection
+st.markdown("""
+<style>
+    /* Main container background */
+    .stApp {
+        background-color: #0f172a;
+        color: #e2e8f0;
+    }
+    
+    /* Headers styling */
+    h1, h2, h3, h4, h5, h6 {
+        color: #f8fafc !important;
+        font-family: 'Outfit', 'Inter', sans-serif;
+    }
+    
+    /* Simple Dark Card */
+    .glass-card {
+        background-color: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    }
+    
+    .glass-header {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #3b82f6;
+        margin-bottom: 15px;
+        border-bottom: 1px solid #334155;
+        padding-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    /* Metric styling */
+    .metric-value {
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: #10b981;
+    }
+    
+    .metric-label {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        text-transform: uppercase;
+    }
+    
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #3b82f6;
+        border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: #60a5fa;
+    }
+    
+    /* Styled Alerts */
+    .risk-banner-red {
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    .risk-banner-yellow {
+        background: rgba(245, 158, 11, 0.15);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        color: #fde047;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    .risk-banner-green {
+        background: rgba(16, 185, 129, 0.15);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #a7f3d0;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# ==========================================
+# CACHED DATA PIPELINE & TRAINING SERVICES
+# ==========================================
+
+@st.cache_data
+def load_data():
+    generator = StudentDataGenerator()
+    return generator.get_processed_dataset(1000)
+
+@st.cache_resource
+def train_ml_pipeline(df):
+    pipeline = MLPipeline(df)
+    X_train, X_test, X_train_proc, X_test_proc, y_train, y_test = pipeline.preprocess_data()
+    pipeline.train_models(X_train_proc, X_test_proc, y_train, y_test)
+    pipeline.save_pipeline()
+    return pipeline, X_train, X_test, X_train_proc, X_test_proc, y_train, y_test
+
+@st.cache_resource
+def train_dl_pipeline(df):
+    # Split
+    train_df = df.iloc[:800]
+    val_df = df.iloc[800:]
+    
+    train_ds = StudentDataset(train_df, None, is_train=True)
+    val_ds = StudentDataset(val_df, train_ds.tabular_preprocessor, is_train=False)
+    
+    from torch.utils.data import DataLoader
+    train_loader = DataLoader(train_ds, batch_size=32, shuffle=True)
+    val_loader = DataLoader(val_ds, batch_size=32, shuffle=False)
+    
+    tabular_dim = train_ds.tabular_features.shape[1]
+    
+    # Train Hybrid model
+    hybrid_model = HybridCNNLSTM(tabular_dim=tabular_dim)
+    hybrid_history = train_dl_model(hybrid_model, train_loader, val_loader, epochs=40, lr=0.001)
+    
+    # Evaluate Hybrid
+    y_true, y_pred, y_probas = evaluate_dl_model(hybrid_model, val_loader)
+    
+    # MLP baseline
+    mlp_model = MLPClassifier(input_dim=tabular_dim)
+    mlp_criterion = torch.nn.CrossEntropyLoss()
+    mlp_optimizer = torch.optim.Adam(mlp_model.parameters(), lr=0.001)
+    
+    mlp_history = {'train_loss': [], 'val_loss': []}
+    for epoch in range(40):
+        mlp_model.train()
+        epoch_loss = 0.0
+        for batch in train_loader:
+            mlp_optimizer.zero_grad()
+            logits = mlp_model(batch['tabular'])
+            loss = mlp_criterion(logits, batch['label'])
+            loss.backward()
+            mlp_optimizer.step()
+            epoch_loss += loss.item() * len(batch['label'])
+        epoch_loss /= len(train_ds)
+        mlp_history['train_loss'].append(epoch_loss)
+        
+        # Val loss
+        mlp_model.eval()
+        epoch_val_loss = 0.0
+        with torch.no_grad():
+            for batch in val_loader:
+                logits = mlp_model(batch['tabular'])
+                loss = mlp_criterion(logits, batch['label'])
+                epoch_val_loss += loss.item() * len(batch['label'])
+        epoch_val_loss /= len(val_ds)
+        mlp_history['val_loss'].append(epoch_val_loss)
+        
+    y_true_mlp, y_pred_mlp, y_probas_mlp = evaluate_dl_model(mlp_model, val_loader)
+    
+    # Store weights
+    os.makedirs('models/saved', exist_ok=True)
+    torch.save(hybrid_model.state_dict(), 'models/saved/hybrid_model.pt')
+    torch.save(mlp_model.state_dict(), 'models/saved/mlp_model.pt')
+    
+    return {
+        'hybrid_model': hybrid_model,
+        'mlp_model': mlp_model,
+        'hybrid_history': hybrid_history,
+        'mlp_history': mlp_history,
+        'tabular_preprocessor': train_ds.tabular_preprocessor,
+        'hybrid_metrics': {
+            'Accuracy': accuracy_score(y_true, y_pred),
+            'Precision': precision_recall_fscore_support(y_true, y_pred, average='macro')[0],
+            'Recall': precision_recall_fscore_support(y_true, y_pred, average='macro')[1],
+            'F1-score': precision_recall_fscore_support(y_true, y_pred, average='macro')[2],
+            'True': y_true, 'Pred': y_pred
+        },
+        'mlp_metrics': {
+            'Accuracy': accuracy_score(y_true_mlp, y_pred_mlp),
+            'Precision': precision_recall_fscore_support(y_true_mlp, y_pred_mlp, average='macro')[0],
+            'Recall': precision_recall_fscore_support(y_true_mlp, y_pred_mlp, average='macro')[1],
+            'F1-score': precision_recall_fscore_support(y_true_mlp, y_pred_mlp, average='macro')[2],
+            'True': y_true_mlp, 'Pred': y_pred_mlp
+        }
+    }
+
+@st.cache_resource
+def get_xai_explainer(_ml_pipeline, X_train_proc):
+    # Use Random Forest from the pipeline as our explanation backbone (supports TreeExplainer fast calculation)
+    rf_model = _ml_pipeline.models['Random Forest']
+    return XAIExplainer(rf_model, X_train_proc, _ml_pipeline.feature_names)
+
+# ==========================================
+# DATA LOADING & INITIALIZATION
+# ==========================================
+
+# Show a loading spinner
+with st.spinner("Initializing Research Platform and Synthesizing Cohort logs..."):
+    df = load_data()
+    ml_pipeline, X_train, X_test, X_train_proc, X_test_proc, y_train, y_test = train_ml_pipeline(df)
+    dl_results = train_dl_pipeline(df)
+    xai_engine = get_xai_explainer(ml_pipeline, X_train_proc)
+    rec_engine = RecommendationEngine()
+
+# ==========================================
+# SIDEBAR NAVIGATION & PLATFORM STATS
+# ==========================================
+st.sidebar.markdown("""
+<div style="text-align: center; margin-bottom: 20px;">
+    <h2 style="margin: 0; color: #3b82f6 !important;">EduPredict AI</h2>
+    <span style="font-size: 0.85rem; color: #94a3b8;">Research-Grade Student Analytics</span>
+</div>
+""", unsafe_allow_html=True)
+
+# Main Navigation
+st.sidebar.header("Navigation")
+menu_selection = st.sidebar.radio(
+    "Select Desk Panel:",
+    [
+        "📊 Cohort Analytics Desk",
+        "🚨 Early Warning Predictor"
+    ]
+)
+
+# Quick stats in sidebar
+st.sidebar.markdown("<br><hr>", unsafe_allow_html=True)
+st.sidebar.markdown("### Platform Metrics")
+st.sidebar.markdown(f"**Cohort Size:** {len(df)} Students")
+best_model_name = ml_pipeline.compile_leaderboard().iloc[0]['Model Name']
+st.sidebar.markdown(f"**Top ML Model:** {best_model_name}")
+st.sidebar.markdown(f"**Hybrid DL Accuracy:** {dl_results['hybrid_metrics']['Accuracy']:.2%}")
+
+# ==========================================
+# DESK PANEL ROUTING
+# ==========================================
+
+# --- PANEL 2: COHORT ANALYTICS DESK ---
+if menu_selection == "📊 Cohort Analytics Desk":
+    st.title("📊 Cohort Analytics Desk")
+    st.markdown("Explore the academic properties and temporal behaviors of our student cohort.")
+    
+    # Cohort stats metrics
+    col1, col2, col3, col4 = st.columns(4)
+    with col1:
+        st.markdown(f"""
+        <div class="glass-card" style="text-align: center;">
+            <div class="metric-value">{df['Attendance_Rate'].mean():.1f}%</div>
+            <div class="metric-label">Average Attendance</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with col2:
+        st.markdown(f"""
+        <div class="glass-card" style="text-align: center;">
+            <div class="metric-value">{df['Study_Hours_Per_Week'].mean():.1f}h</div>
+            <div class="metric-label">Avg Weekly Study Hours</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with col3:
+        st.markdown(f"""
+        <div class="glass-card" style="text-align: center;">
+            <div class="metric-value">{df['Quiz_Average'].mean():.1f}/100</div>
+            <div class="metric-label">Quiz Average Score</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with col4:
+        st.markdown(f"""
+        <div class="glass-card" style="text-align: center;">
+            <div class="metric-value">{(df['Risk_Level'] == 'At Risk').sum()}</div>
+            <div class="metric-label">At-Risk Students Count</div>
+        </div>
+        """, unsafe_allow_html=True)
+        
+    # Dataset preview
+    with st.expander("🔍 View Raw Cohort Dataset (Tabular + Temporal Logs)"):
+        st.dataframe(df.head(10), use_container_width=True)
+        
+    col_a, col_b = st.columns(2)
+    
+    with col_a:
+        # Class distribution
+        fig_class = px.pie(
+            df, names='Risk_Level', 
+            title="Class Imbalance: Student Performance Distribution",
+            color='Risk_Level',
+            color_discrete_map={'At Risk': '#ef4444', 'Average Performer': '#f59e0b', 'High Performer': '#10b981'}
+        )
+        fig_class.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font=dict(color='#e2e8f0'))
+        st.plotly_chart(fig_class, use_container_width=True)
+        
+    with col_b:
+        # Correlation heatmap
+        num_cols_corr = ['Attendance_Rate', 'Study_Hours_Per_Week', 'Past_Midterm_Score', 'Quiz_Average', 
+                         'LMS_Logins', 'Forum_Posts', 'Assignment_Submission_Delay', 'LMS_Efficiency_Score', 
+                         'Consistency_Index', 'Risk_Indication_Index']
+        corr_matrix = df[num_cols_corr].corr()
+        fig_corr = px.imshow(
+            corr_matrix, 
+            x=num_cols_corr, 
+            y=num_cols_corr, 
+            color_continuous_scale='RdBu_r', 
+            title="Feature Correlation Matrix"
+        )
+        fig_corr.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font=dict(color='#e2e8f0'))
+        st.plotly_chart(fig_corr, use_container_width=True)
+        
+    st.markdown("<hr>", unsafe_allow_html=True)
+    
+    # Temporal Student Behavior Analysis
+    st.subheader("📈 Temporal Learning Activity (12-Week Logs)")
+    
+    # We will compute the mean weekly study hours and weekly logins grouped by Risk Level
+    weekly_hours_cols = [f'W{i}_Study_Hours' for i in range(1, 13)]
+    weekly_logins_cols = [f'W{i}_LMS_Logins' for i in range(1, 13)]
+    
+    # Group and average
+    hours_grouped = df.groupby('Risk_Level')[weekly_hours_cols].mean().T
+    logins_grouped = df.groupby('Risk_Level')[weekly_logins_cols].mean().T
+    
+    hours_grouped.index = [f"Week {i}" for i in range(1, 13)]
+    logins_grouped.index = [f"Week {i}" for i in range(1, 13)]
+    
+    col_t1, col_t2 = st.columns(2)
+    
+    with col_t1:
+        fig_th = go.Figure()
+        for c in hours_grouped.columns:
+            color_map = {'At Risk': '#ef4444', 'Average Performer': '#f59e0b', 'High Performer': '#10b981'}
+            fig_th.add_trace(go.Scatter(
+                x=hours_grouped.index, y=hours_grouped[c],
+                mode='lines+markers', name=f"{c} (Hours)",
+                line=dict(color=color_map.get(c, '#ffffff'), width=3)
+            ))
+        fig_th.update_layout(
+            title="Weekly Study Hours Trend",
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            font=dict(color='#e2e8f0'),
+            xaxis=dict(gridcolor='rgba(255,255,255,0.05)'),
+            yaxis=dict(gridcolor='rgba(255,255,255,0.05)', title="Avg Study Hours")
+        )
+        st.plotly_chart(fig_th, use_container_width=True)
+        
+    with col_t2:
+        fig_tl = go.Figure()
+        for c in logins_grouped.columns:
+            color_map = {'At Risk': '#ef4444', 'Average Performer': '#f59e0b', 'High Performer': '#10b981'}
+            fig_tl.add_trace(go.Scatter(
+                x=logins_grouped.index, y=logins_grouped[c],
+                mode='lines+markers', name=f"{c} (Logins)",
+                line=dict(color=color_map.get(c, '#ffffff'), width=3)
+            ))
+        fig_tl.update_layout(
+            title="Weekly LMS Logins Trend",
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            font=dict(color='#e2e8f0'),
+            xaxis=dict(gridcolor='rgba(255,255,255,0.05)'),
+            yaxis=dict(gridcolor='rgba(255,255,255,0.05)', title="Avg Logins")
+        )
+        st.plotly_chart(fig_tl, use_container_width=True)
+
+# --- PANEL 6: EARLY WARNING PREDICTOR ---
+elif menu_selection == "🚨 Early Warning Predictor":
+    st.title("Academic Risk Analytics")
+    st.markdown("Select or build a student profile below to run real-time risk assessment, inspect XAI attributions, and compile counseling reports.")
+    
+    # Provide templates
+    profile_template = st.selectbox(
+        "Select a Pre-configured Profile Template:",
+        [
+            "Custom (Build your own)",
+            "High Performer Student Profile",
+            "Borderline/Average Student Profile",
+            "At-Risk Student Profile (Late submissions, low logins)"
+        ]
+    )
+    
+    # Set default values based on selected profile
+    if profile_template == "High Performer Student Profile":
+        def_gender, def_parent, def_ses, def_age = "Female", "Master Degree", "High", 22
+        def_att, def_hours, def_mid, def_quiz = 95.0, 18.0, 85.0, 90.0
+        def_logins, def_forum, def_access, def_delay = 85, 8, 220, -2.5
+        def_w_hours = [15.0]*4 + [18.0]*4 + [20.0]*4
+        def_w_logins = [7.0]*12
+    elif profile_template == "Borderline/Average Student Profile":
+        def_gender, def_parent, def_ses, def_age = "Male", "Associate Degree", "Medium", 20
+        def_att, def_hours, def_mid, def_quiz = 78.0, 10.0, 65.0, 68.0
+        def_logins, def_forum, def_access, def_delay = 45, 3, 110, 0.5
+        def_w_hours = [10.0]*12
+        def_w_logins = [4.0]*12
+    elif profile_template == "At-Risk Student Profile (Late submissions, low logins)":
+        def_gender, def_parent, def_ses, def_age = "Male", "High School", "Low", 23
+        def_att, def_hours, def_mid, def_quiz = 55.0, 4.5, 45.0, 50.0
+        def_logins, def_forum, def_access, def_delay = 18, 1, 35, 4.2
+        # Decreasing trend
+        def_w_hours = [8.0, 7.0, 6.5, 5.0, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0]
+        def_w_logins = [2.0, 2.0, 1.5, 1.5, 1.0, 1.0, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0]
+    else:
+        def_gender, def_parent, def_ses, def_age = "Female", "Bachelor Degree", "Medium", 21
+        def_att, def_hours, def_mid, def_quiz = 85.0, 12.0, 70.0, 75.0
+        def_logins, def_forum, def_access, def_delay = 50, 4, 120, 0.0
+        def_w_hours = [12.0]*12
+        def_w_logins = [5.0]*12
+
+    col_f1, col_f2 = st.columns(2)
+    
+    with col_f1:
+        st.subheader("Academic Features")
+        g_att = st.slider("Attendance Rate (%)", 0.0, 100.0, def_att, step=1.0)
+        g_mid = st.slider("Midterm Exam Score", 0.0, 100.0, def_mid, step=1.0)
+        g_quiz = st.slider("Quiz Average Score", 0.0, 100.0, def_quiz, step=1.0)
+        g_hours = st.slider("Target Weekly Study Hours", 0.0, 40.0, def_hours, step=0.5)
+        
+    with col_f2:
+        st.subheader("LMS Features")
+        g_logins = st.number_input("LMS Logins", min_value=0, max_value=500, value=def_logins)
+        g_delay = st.slider("Assignment Submission Delay (Avg Days)", -7.0, 14.0, def_delay, step=0.5)
+
+    st.subheader("Weekly Study Trend (12 Weeks)")
+    st.markdown("Set the weekly study hours for the student (models sequential patterns).")
+    
+    weekly_hours_input = []
+    
+    cols_w = st.columns(12)
+    for idx_w in range(12):
+        with cols_w[idx_w]:
+            wh = st.number_input(f"W{idx_w+1}", min_value=0.0, max_value=50.0, value=def_w_hours[idx_w], step=0.5, key=f"wh_{idx_w}")
+            weekly_hours_input.append(wh)
+            
+    # Process inputs when clicked
+    trigger_eval = st.button("🚨 RUN EVALUATION DIAGNOSTIC", use_container_width=True)
+    
+    if trigger_eval or 'eval_completed' in st.session_state:
+        st.session_state['eval_completed'] = True
+        
+        # Derive weekly logins proportionally from weekly study hours to keep CNN-LSTM pipeline functional
+        sum_hours = sum(weekly_hours_input)
+        if sum_hours > 0:
+            weekly_logins_input = [(wh / sum_hours) * g_logins for wh in weekly_hours_input]
+        else:
+            weekly_logins_input = [g_logins / 12.0] * 12
+            
+        # Build student dictionary
+        student_data = {
+            'Gender': def_gender, 'Parental_Education': def_parent, 'Socioeconomic_Status': def_ses, 'Age': def_age,
+            'Attendance_Rate': g_att, 'Study_Hours_Per_Week': g_hours, 'Past_Midterm_Score': g_mid, 'Quiz_Average': g_quiz,
+            'LMS_Logins': g_logins, 'Forum_Posts': def_forum, 'Resource_Access_Frequency': def_access,
+            'Assignment_Submission_Delay': g_delay
+        }
+        
+        for w in range(12):
+            student_data[f'W{w+1}_Study_Hours'] = weekly_hours_input[w]
+            student_data[f'W{w+1}_LMS_Logins'] = weekly_logins_input[w]
+            
+        # Apply Feature Engineering
+        student_df = pd.DataFrame([student_data])
+        generator = StudentDataGenerator()
+        student_engineered = generator.engineer_features(student_df)
+        
+        # 1. Preprocess for traditional ML (expects all columns, including weekly)
+        X_inst_proc = ml_pipeline.preprocessor.transform(student_engineered)
+        
+        # 2. Get predictions from RandomForest (best ML)
+        best_ml_model = ml_pipeline.models['Random Forest']
+        probs_ml = best_ml_model.predict_proba(X_inst_proc)[0]
+        pred_idx_ml = np.argmax(probs_ml)
+        
+        # 3. Preprocess for Hybrid DL (expects tabular-only, separating sequence)
+        weekly_hours_cols = [f'W{i}_Study_Hours' for i in range(1, 13)]
+        weekly_logins_cols = [f'W{i}_LMS_Logins' for i in range(1, 13)]
+        weekly_cols = weekly_hours_cols + weekly_logins_cols
+        
+        tab_df_inst = student_engineered.drop(columns=weekly_cols, errors='ignore')
+        dl_preprocessor = dl_results['tabular_preprocessor']
+        X_inst_proc_dl = dl_preprocessor.transform(tab_df_inst)
+        
+        # Hybrid prediction sequence formatting
+        hours_seq = np.array(weekly_hours_input)
+        logins_seq = np.array(weekly_logins_input)
+        seq_tensor = np.stack([hours_seq/20.0, logins_seq/30.0], axis=1).astype(np.float32)
+        seq_tensor = torch.tensor([seq_tensor], dtype=torch.float32)
+        
+        tab_tensor = torch.tensor(X_inst_proc_dl, dtype=torch.float32)
+        
+        hybrid_model = dl_results['hybrid_model']
+        hybrid_model.eval()
+        with torch.no_grad():
+            logits_dl = hybrid_model(tab_tensor, seq_tensor)
+            probs_dl = torch.softmax(logits_dl, dim=1).numpy()[0]
+            pred_idx_dl = np.argmax(probs_dl)
+            
+        classes = ['At Risk', 'Average Performer', 'High Performer']
+        predicted_class_ml = classes[pred_idx_ml]
+        predicted_class_dl = classes[pred_idx_dl]
+        
+        # Determine risk level and indicator
+        if predicted_class_dl == "At Risk":
+            risk_label = "HIGH RISK"
+            risk_color = "#ef4444"
+            risk_indicator = "🔴 High Risk"
+            risk_description = "Active academic drop-out risk detected. Immediate pedagogical intervention recommended."
+            conf = probs_dl[0] * 100
+        elif predicted_class_dl == "Average Performer":
+            risk_label = "MODERATE RISK"
+            risk_color = "#f59e0b"
+            risk_indicator = "🟡 Moderate"
+            risk_description = "Monitoring recommended. Student is currently displaying stable baseline behavior."
+            conf = probs_dl[1] * 100
+        else:
+            risk_label = "SAFE"
+            risk_color = "#10b981"
+            risk_indicator = "🟢 Safe"
+            risk_description = "Consistent academic growth. Eligible for advanced learning opportunities or peer mentoring."
+            conf = probs_dl[2] * 100
+
+        # Calculate consistency score
+        weekly_std = np.std(weekly_hours_input)
+        weekly_mean = np.mean(weekly_hours_input)
+        consistency_index = 1.0 - (weekly_std / (weekly_mean + 0.1))
+        consistency_index = min(1.0, max(0.0, consistency_index))
+        consistency_score = consistency_index * 100
+
+        # Student engagement level
+        engagement_score = (g_logins/200.0 * 0.4 + g_hours/25.0 * 0.4 + g_quiz/100.0 * 0.2) * 100
+        engagement_score = min(100.0, max(0.0, engagement_score))
+        if engagement_score > 70:
+            engagement_level = "🟢 HIGH"
+        elif engagement_score > 40:
+            engagement_level = "🟡 MEDIUM"
+        else:
+            engagement_level = "🔴 LOW"
+
+        # Risk trend slope calculation
+        x = np.arange(12)
+        y = np.array(weekly_hours_input)
+        slope = np.polyfit(x, y, 1)[0] if len(y) == 12 else 0.0
+        if slope > 0.15:
+            risk_trend = "⬇ Decreasing Risk"
+            trend_color = "#10b981"
+        elif slope < -0.15:
+            risk_trend = "⬆ Increasing Risk"
+            trend_color = "#ef4444"
+        else:
+            risk_trend = "➡ Stable"
+            trend_color = "#f59e0b"
+
+        # Probability numbers
+        prob_risk = probs_dl[0] * 100
+        prob_avg = probs_dl[1] * 100
+        prob_high = probs_dl[2] * 100
+
+        # Why is student at risk factors
+        risk_bullets = []
+        if g_att < 80.0:
+            risk_bullets.append("Low attendance rate (below recommended 80%).")
+        if g_delay > 1.0:
+            risk_bullets.append("Delayed assignment submissions (avg delay > 1 day).")
+        if g_logins < 40:
+            risk_bullets.append("Low LMS platform login frequency.")
+        if weekly_std > 3.0:
+            risk_bullets.append("Reduced weekly study consistency (high variance in hours).")
+        if g_quiz < 65.0 or g_mid < 65.0:
+            risk_bullets.append("Underperforming midterm/quiz assessments.")
+            
+        if not risk_bullets:
+            risk_bullets.append("No notable risk factors. Behavior is stable and consistent.")
+            
+        risk_bullets_html = "".join([f"<li style='margin-bottom: 8px;'>{bullet}</li>" for bullet in risk_bullets])
+
+        # Personalized recommendations list
+        rec_bullets = []
+        if g_hours < 12.0:
+            rec_bullets.append("Increase weekly study hours (aim for at least 12-15 hours).")
+        if g_delay > 0.0:
+            rec_bullets.append("Reduce assignment submission delays to zero or early submission.")
+        if g_logins < 60:
+            rec_bullets.append("Improve LMS participation (aim for 60+ logins).")
+        if g_att < 85.0:
+            rec_bullets.append("Raise attendance rate to at least 85-90%.")
+        if g_quiz < 70.0 or g_mid < 70.0:
+            rec_bullets.append("Participate in peer study groups to raise exam scores.")
+            
+        if not rec_bullets:
+            rec_bullets.append("Maintain the current excellent learning routine.")
+            
+        rec_html = "".join([f"<li style='margin-bottom: 8px;'>{bullet}</li>" for bullet in rec_bullets])
+
+        # Run local explainer using LIME to extract dynamic SHAP values
+        fig_lime, lime_exp_list = xai_engine.explain_instance_lime(X_inst_proc[0], class_idx=0)
+
+        # Dynamic SHAP Top Factors
+        feature_label_map = {
+            'Attendance_Rate': 'Attendance Rate',
+            'Assignment_Submission_Delay': 'Assignment Submission Delay',
+            'LMS_Logins': 'LMS Logins Count',
+            'Quiz_Average': 'Quiz Scores Average',
+            'Past_Midterm_Score': 'Midterm Exam Score',
+            'Study_Hours_Per_Week': 'Study Hours per Week',
+            'Consistency_Index': 'Weekly Learning Consistency',
+            'LMS_Efficiency_Score': 'LMS Efficiency Score',
+            'LMS_Engagement_Rate': 'LMS Engagement Rate'
+        }
+        
+        top_factors = []
+        for exp_item in lime_exp_list:
+            feat_str = exp_item[0]
+            matched_label = None
+            for key, val in feature_label_map.items():
+                if key in feat_str:
+                    matched_label = val
+                    break
+            if matched_label and matched_label not in top_factors:
+                top_factors.append(matched_label)
+            if len(top_factors) == 3:
+                break
+                
+        while len(top_factors) < 3:
+            top_factors.append("Academic behavior consistency")
+            
+        top_factors_html = "".join([f"<li style='margin-bottom: 6px;'>{factor}</li>" for factor in top_factors])
+
+        # Build dummy rec_results for report generator compatibility
+        engineered_dict = student_engineered.to_dict(orient='records')[0]
+        rec_results = {
+            'interventions': [
+                {
+                    'title': item.split("(")[0].strip() if "(" in item else item.split(".")[0].strip(),
+                    'priority': 'High' if 'At Risk' in predicted_class_dl else 'Medium',
+                    'timeline': 'Immediate' if 'At Risk' in predicted_class_dl else '1-2 Weeks',
+                    'action': item
+                }
+                for item in rec_bullets
+            ]
+        }
+
+        # Auto-generated line graph of 12-week hours
+        fig_weekly = go.Figure()
+        fig_weekly.add_trace(go.Scatter(
+            x=[f"W{i}" for i in range(1, 13)],
+            y=weekly_hours_input,
+            mode='lines+markers',
+            line=dict(color='#3b82f6', width=3),
+            marker=dict(size=8, color='#60a5fa'),
+            name="Study Hours"
+        ))
+        fig_weekly.update_layout(
+            title="Weekly Study Hours Trend (12 Weeks)",
+            paper_bgcolor='rgba(0,0,0,0)',
+            plot_bgcolor='rgba(0,0,0,0)',
+            font=dict(color='#e2e8f0'),
+            xaxis=dict(gridcolor='rgba(255,255,255,0.05)'),
+            yaxis=dict(gridcolor='rgba(255,255,255,0.05)', title="Hours"),
+            height=200,
+            margin=dict(l=40, r=20, t=30, b=30)
+        )
+
+        st.markdown("## 📊 Artificial Intelligence Diagnostics")
+        col_res1, col_res2 = st.columns(2)
+        
+        with col_res1:
+            # 1. Prediction summary card
+            st.markdown(f"""
+            <div style="background-color: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+                <h3 style="margin-top: 0; color: #f8fafc; font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 6px;">🎯 Prediction Summary</h3>
+                <div style="display: flex; justify-content: space-between; margin-top: 10px;">
+                    <span style="color: #94a3b8;">Risk Level Prediction:</span>
+                    <strong style="color: {risk_color};">{risk_indicator}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 8px;">
+                    <span style="color: #94a3b8;">Confidence Score:</span>
+                    <strong style="color: #3b82f6;">{conf:.1f}%</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 8px;">
+                    <span style="color: #94a3b8;">Risk Trend:</span>
+                    <strong style="color: {trend_color};">{risk_trend}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 8px;">
+                    <span style="color: #94a3b8;">Engagement Level:</span>
+                    <strong style="color: #38bdf8;">{engagement_level}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 8px;">
+                    <span style="color: #94a3b8;">Consistency Score:</span>
+                    <strong style="color: #818cf8;">{consistency_score:.0f}%</strong>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+            
+            # 8. Probability Scores progress bars
+            st.markdown(f"""
+            <div style="background-color: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+                <h3 style="margin-top: 0; color: #f8fafc; font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 6px;">📊 Category Probabilities</h3>
+                <div style="margin-top: 10px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 2px;">
+                        <span>At Risk</span>
+                        <span>{prob_risk:.1f}%</span>
+                    </div>
+                    <div style="background-color: #334155; height: 6px; border-radius: 3px;">
+                        <div style="background-color: #ef4444; width: {prob_risk}%; height: 6px; border-radius: 3px;"></div>
+                    </div>
+                </div>
+                <div style="margin-top: 10px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 2px;">
+                        <span>Average Performer</span>
+                        <span>{prob_avg:.1f}%</span>
+                    </div>
+                    <div style="background-color: #334155; height: 6px; border-radius: 3px;">
+                        <div style="background-color: #f59e0b; width: {prob_avg}%; height: 6px; border-radius: 3px;"></div>
+                    </div>
+                </div>
+                <div style="margin-top: 10px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 2px;">
+                        <span>High Performer</span>
+                        <span>{prob_high:.1f}%</span>
+                    </div>
+                    <div style="background-color: #334155; height: 6px; border-radius: 3px;">
+                        <div style="background-color: #10b981; width: {prob_high}%; height: 6px; border-radius: 3px;"></div>
+                    </div>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+
+        with col_res2:
+            # 2 & 9. Why is Student at Risk & SHAP top factors
+            st.markdown(f"""
+            <div style="background-color: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+                <h3 style="margin-top: 0; color: #f8fafc; font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 6px;">🔍 Diagnostics (Why is student at risk?)</h3>
+                <strong style="color: #ef4444; font-size: 0.85rem; text-transform: uppercase;">Main Risk Factors:</strong>
+                <ul style="color: #cbd5e1; font-size: 0.9rem; padding-left: 15px; margin-top: 5px; margin-bottom: 12px;">
+                    {risk_bullets_html}
+                </ul>
+                <strong style="color: #60a5fa; font-size: 0.85rem; text-transform: uppercase;">Top SHAP/LIME Influencing Features:</strong>
+                <ol style="color: #cbd5e1; font-size: 0.9rem; padding-left: 15px; margin-top: 5px; margin-bottom: 0;">
+                    {top_factors_html}
+                </ol>
+            </div>
+            """, unsafe_allow_html=True)
+            
+            # 3. Personalized Recommendations
+            st.markdown(f"""
+            <div style="background-color: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+                <h3 style="margin-top: 0; color: #f8fafc; font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 6px;">📋 Recommended Actions</h3>
+                <ul style="color: #cbd5e1; font-size: 0.9rem; padding-left: 15px; margin-top: 8px; margin-bottom: 0;">
+                    {rec_html}
+                </ul>
+            </div>
+            """, unsafe_allow_html=True)
+
+        col_xai = st.container()
+        
+        # Customize LIME plot layout to fit clean SHAP style
+        fig_lime.update_layout(
+            title="🔍 Detailed SHAP/LIME Feature Contribution to Risk Score",
+            xaxis_title="Contribution Weight (Positive = Increases Risk, Negative = Protects)",
+            yaxis_title="",
+            height=300,
+            margin=dict(l=150, r=20, t=40, b=40)
+        )
+        
+        with col_xai:
+            st.plotly_chart(fig_weekly, use_container_width=True)
+            with st.expander("🔍 View Detailed SHAP/LIME Local Explainability Chart"):
+                st.plotly_chart(fig_lime, use_container_width=True)
+                
+        # Download Academic Report Trigger
+        st.markdown("<hr>", unsafe_allow_html=True)
+        st.subheader("📥 Report Generation & Exports")
+        
+        html_report = AcademicReportGenerator.generate_html_report(
+            student_id="999",
+            features=engineered_dict,
+            prediction=predicted_class_dl,
+            probabilities=probs_dl,
+            explanation_list=lime_exp_list,
+            recommendations=rec_results
+        )
+        
+        md_report = AcademicReportGenerator.generate_markdown_report(
+            student_id="999",
+            features=engineered_dict,
+            prediction=predicted_class_dl,
+            probabilities=probs_dl,
+            recommendations=rec_results
+        )
+        
+        btn_col1, btn_col2 = st.columns(2)
+        with btn_col1:
+            st.download_button(
+                label="📄 DOWNLOAD PRINTABLE HTML REPORT",
+                data=html_report,
+                file_name=f"Student_999_Academic_Assessment.html",
+                mime="text/html",
+                use_container_width=True
+            )
+        with btn_col2:
+            st.download_button(
+                label="📝 DOWNLOAD MARKDOWN SUMMARY",
+                data=md_report,
+                file_name=f"Student_999_Report.md",
+                mime="text/plain",
+                use_container_width=True
+            )
