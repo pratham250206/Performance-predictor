@@ -29,50 +29,217 @@ st.set_page_config(
 # Dark style injection
 st.markdown("""
 <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+    
+    /* Global Font Override (targeted to avoid overriding icon font-family) */
+    html, body, .stApp, [data-testid="stSidebar"], [data-testid="stHeader"], p, li, a, input, select, textarea, button, label {
+        font-family: 'Outfit', sans-serif !important;
+    }
+    
     /* Main container background */
     .stApp {
-        background-color: #0f172a;
-        color: #e2e8f0;
+        background: radial-gradient(circle at 50% 50%, #151515 0%, #000000 100%) !important;
+        color: #cbd5e1;
     }
     
     /* Headers styling */
     h1, h2, h3, h4, h5, h6 {
-        color: #f8fafc !important;
-        font-family: 'Outfit', 'Inter', sans-serif;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+        text-shadow: 0 0 15px rgba(212, 175, 55, 0.15);
     }
     
-    /* Simple Dark Card */
+    /* Block container alignment */
+    .block-container {
+        padding-top: 2rem !important;
+        padding-bottom: 2rem !important;
+    }
+    
+    /* Hide Streamlit Default Headers and Footer */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header {visibility: hidden;}
+    
+    /* Gold & Glass Card with hover transitions */
     .glass-card {
-        background-color: #1e293b;
-        border: 1px solid #334155;
-        border-radius: 8px;
+        background: rgba(10, 10, 10, 0.75) !important;
+        backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(212, 175, 55, 0.35) !important;
+        border-radius: 16px !important;
         padding: 24px;
         margin-bottom: 24px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    
+    .glass-card:hover {
+        border-color: rgba(255, 255, 255, 0.8) !important; /* Glow white on hover */
+        box-shadow: 0 12px 40px 0 rgba(212, 175, 55, 0.25);
+        transform: translateY(-4px);
     }
     
     .glass-header {
         font-size: 1.25rem;
         font-weight: 700;
-        color: #3b82f6;
+        color: #d4af37; /* Gold header text */
         margin-bottom: 15px;
-        border-bottom: 1px solid #334155;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.35);
         padding-bottom: 8px;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.08em;
     }
     
-    /* Metric styling */
+    /* Sidebar border & background styling */
+    [data-testid="stSidebar"] {
+        border-right: 2px solid #d4af37 !important;
+    }
+    [data-testid="stSidebarContent"] {
+        background: linear-gradient(180deg, rgba(10, 10, 10, 0.95) 0%, rgba(0, 0, 0, 1) 100%) !important;
+    }
+    
+    /* Input & Select Box styling */
+    div[data-baseweb="select"], div[data-baseweb="input"], .stNumberInput input, div[role="radiogroup"] {
+        border: 1px solid rgba(212, 175, 55, 0.4) !important;
+        border-radius: 8px !important;
+        background-color: rgba(10, 10, 10, 0.8) !important;
+        color: #ffffff !important;
+        transition: all 0.3s ease;
+    }
+    
+    div[data-baseweb="select"]:hover, div[data-baseweb="input"]:hover, .stNumberInput input:hover,
+    div[data-baseweb="select"]:focus-within, div[data-baseweb="input"]:focus-within, .stNumberInput input:focus {
+        border-color: #ffffff !important;
+        box-shadow: 0 0 10px rgba(212, 175, 55, 0.4) !important;
+    }
+    
+    /* Navigation Radio options labels */
+    div[role="radiogroup"] label {
+        color: #cbd5e1 !important;
+        font-weight: 500 !important;
+    }
+    div[role="radiogroup"] label:hover {
+        color: #ffffff !important;
+    }
+    
+    /* Chat input & bubble boundaries styling */
+    div[data-testid="stChatInput"] {
+        border: 1px solid rgba(212, 175, 55, 0.5) !important;
+        border-radius: 16px !important;
+        background-color: rgba(10, 10, 10, 0.85) !important;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.6) !important;
+        transition: all 0.3s ease !important;
+    }
+    div[data-testid="stChatInput"]:focus-within {
+        border-color: #ffffff !important;
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.4) !important;
+    }
+    
+    [data-testid="stChatMessage"] {
+        border: 1px solid rgba(212, 175, 55, 0.4) !important;
+        border-radius: 16px !important;
+        background: rgba(15, 15, 15, 0.75) !important;
+        backdrop-filter: blur(8px) !important;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5) !important;
+        transition: all 0.3s ease !important;
+    }
+    [data-testid="stChatMessage"]:hover {
+        border-color: #ffffff !important;
+        box-shadow: 0 0 15px rgba(212, 175, 55, 0.3) !important;
+    }
+    
+    /* Expander styling */
+    div[data-testid="stExpander"] {
+        border: 1px solid rgba(212, 175, 55, 0.35) !important;
+        border-radius: 12px !important;
+        background: rgba(10, 10, 10, 0.6) !important;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+        transition: all 0.3s ease !important;
+    }
+    div[data-testid="stExpander"]:hover {
+        border-color: rgba(255, 255, 255, 0.7) !important;
+        box-shadow: 0 0 15px rgba(212, 175, 55, 0.2) !important;
+    }
+    
+    /* Button styles */
+    div.stButton > button, div.stDownloadButton > button {
+        background: linear-gradient(135deg, rgba(15, 15, 15, 0.8) 0%, rgba(5, 5, 5, 0.9) 100%) !important;
+        color: #ffffff !important;
+        border: 1px solid rgba(212, 175, 55, 0.5) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 10px 24px !important;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    div.stButton > button:hover, div.stDownloadButton > button:hover {
+        border-color: #ffffff !important;
+        background: linear-gradient(135deg, #d4af37 0%, #ffdf00 100%) !important;
+        color: #000000 !important;
+        box-shadow: 0 8px 25px rgba(212, 175, 55, 0.5) !important;
+        transform: translateY(-2px);
+    }
+    
+    /* Slider styling */
+    div[data-testid="stSlider"] [role="slider"] {
+        background-color: #ffffff !important;
+        border: 3px solid #d4af37 !important;
+        box-shadow: 0 0 10px rgba(212, 175, 55, 0.6);
+    }
+    div[data-testid="stSlider"] div[role="presentation"] div {
+        background: linear-gradient(90deg, #d4af37 0%, #ffdf00 100%) !important;
+    }
+    
+    /* Dataframe container */
+    div[data-testid="stDataFrame"] {
+        border: 1px solid rgba(212, 175, 55, 0.35) !important;
+        border-radius: 10px !important;
+        overflow: hidden !important;
+    }
+    
+    /* Horizontal divider styling */
+    hr {
+        border-color: rgba(212, 175, 55, 0.4) !important;
+        border-width: 1px !important;
+        opacity: 0.6 !important;
+    }
+    
+    /* Metric Card styling */
+    .metric-card {
+        background: rgba(10, 10, 10, 0.75) !important;
+        backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(212, 175, 55, 0.3) !important;
+        border-top: 4px solid #d4af37 !important; /* Gold top bar */
+        border-radius: 12px !important;
+        padding: 20px;
+        margin-bottom: 24px;
+        text-align: center;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .metric-card:hover {
+        border-color: rgba(255, 255, 255, 0.8) !important;
+        border-top-color: #ffdf00 !important;
+        box-shadow: 0 12px 40px 0 rgba(212, 175, 55, 0.25);
+        transform: translateY(-4px);
+    }
+    
     .metric-value {
-        font-size: 2.2rem;
+        background: linear-gradient(135deg, #ffffff 30%, #d4af37 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-size: 2.4rem;
         font-weight: 800;
-        color: #10b981;
+        margin-bottom: 5px;
     }
     
     .metric-label {
         font-size: 0.85rem;
         color: #94a3b8;
         text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 600;
     }
     
     /* Custom Scrollbar */
@@ -81,40 +248,46 @@ st.markdown("""
         height: 8px;
     }
     ::-webkit-scrollbar-track {
-        background: #0f172a;
+        background: #000000;
     }
     ::-webkit-scrollbar-thumb {
-        background: #3b82f6;
+        background: #d4af37; /* Gold scrollbar thumb */
         border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover {
-        background: #60a5fa;
+        background: #ffffff;
     }
     
-    /* Styled Alerts */
+    /* Styled Alerts with Gold/Yellow glassmorphism */
     .risk-banner-red {
-        background: rgba(239, 68, 68, 0.15);
-        border: 1px solid rgba(239, 68, 68, 0.3);
-        color: #fca5a5;
-        padding: 15px;
-        border-radius: 8px;
-        margin-bottom: 20px;
+        background: rgba(239, 68, 68, 0.08) !important;
+        border: 1px solid #ef4444 !important;
+        border-left: 5px solid #ef4444 !important;
+        color: #fca5a5 !important;
+        padding: 18px;
+        border-radius: 12px;
+        margin-bottom: 24px;
+        box-shadow: 0 8px 32px 0 rgba(239, 68, 68, 0.15);
     }
     .risk-banner-yellow {
-        background: rgba(245, 158, 11, 0.15);
-        border: 1px solid rgba(245, 158, 11, 0.3);
-        color: #fde047;
-        padding: 15px;
-        border-radius: 8px;
-        margin-bottom: 20px;
+        background: rgba(212, 175, 55, 0.08) !important;
+        border: 1px solid #d4af37 !important;
+        border-left: 5px solid #d4af37 !important;
+        color: #fde047 !important;
+        padding: 18px;
+        border-radius: 12px;
+        margin-bottom: 24px;
+        box-shadow: 0 8px 32px 0 rgba(212, 175, 55, 0.15);
     }
     .risk-banner-green {
-        background: rgba(16, 185, 129, 0.15);
-        border: 1px solid rgba(16, 185, 129, 0.3);
-        color: #a7f3d0;
-        padding: 15px;
-        border-radius: 8px;
-        margin-bottom: 20px;
+        background: rgba(16, 185, 129, 0.08) !important;
+        border: 1px solid #10b981 !important;
+        border-left: 5px solid #10b981 !important;
+        color: #a7f3d0 !important;
+        padding: 18px;
+        border-radius: 12px;
+        margin-bottom: 24px;
+        box-shadow: 0 8px 32px 0 rgba(16, 185, 129, 0.15);
     }
 </style>
 """, unsafe_allow_html=True)
@@ -276,28 +449,28 @@ if menu_selection == "📊 Cohort Analytics Desk":
     col1, col2, col3, col4 = st.columns(4)
     with col1:
         st.markdown(f"""
-        <div class="glass-card" style="text-align: center;">
+        <div class="metric-card">
             <div class="metric-value">{df['Attendance_Rate'].mean():.1f}%</div>
             <div class="metric-label">Average Attendance</div>
         </div>
         """, unsafe_allow_html=True)
     with col2:
         st.markdown(f"""
-        <div class="glass-card" style="text-align: center;">
+        <div class="metric-card">
             <div class="metric-value">{df['Study_Hours_Per_Week'].mean():.1f}h</div>
             <div class="metric-label">Avg Weekly Study Hours</div>
         </div>
         """, unsafe_allow_html=True)
     with col3:
         st.markdown(f"""
-        <div class="glass-card" style="text-align: center;">
+        <div class="metric-card">
             <div class="metric-value">{df['Quiz_Average'].mean():.1f}/100</div>
             <div class="metric-label">Quiz Average Score</div>
         </div>
         """, unsafe_allow_html=True)
     with col4:
         st.markdown(f"""
-        <div class="glass-card" style="text-align: center;">
+        <div class="metric-card">
             <div class="metric-value">{(df['Risk_Level'] == 'At Risk').sum()}</div>
             <div class="metric-label">At-Risk Students Count</div>
         </div>
@@ -691,15 +864,15 @@ elif menu_selection == "🚨 Early Warning Predictor":
         with col_res1:
             # 1. Prediction summary card
             st.markdown(f"""
-            <div style="background-color: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
-                <h3 style="margin-top: 0; color: #f8fafc; font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 6px;">🎯 Prediction Summary</h3>
+            <div class="glass-card" style="padding: 20px; margin-bottom: 16px;">
+                <h3 style="margin-top: 0; color: #ffffff; font-size: 1.1rem; border-bottom: 1px solid rgba(212, 175, 55, 0.4); padding-bottom: 6px;">🎯 Prediction Summary</h3>
                 <div style="display: flex; justify-content: space-between; margin-top: 10px;">
                     <span style="color: #94a3b8;">Risk Level Prediction:</span>
                     <strong style="color: {risk_color};">{risk_indicator}</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-top: 8px;">
                     <span style="color: #94a3b8;">Confidence Score:</span>
-                    <strong style="color: #3b82f6;">{conf:.1f}%</strong>
+                    <strong style="color: #ffffff;">{conf:.1f}%</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-top: 8px;">
                     <span style="color: #94a3b8;">Risk Trend:</span>
@@ -707,25 +880,25 @@ elif menu_selection == "🚨 Early Warning Predictor":
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-top: 8px;">
                     <span style="color: #94a3b8;">Engagement Level:</span>
-                    <strong style="color: #38bdf8;">{engagement_level}</strong>
+                    <strong style="color: #ffffff;">{engagement_level}</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-top: 8px;">
                     <span style="color: #94a3b8;">Consistency Score:</span>
-                    <strong style="color: #818cf8;">{consistency_score:.0f}%</strong>
+                    <strong style="color: #d4af37;">{consistency_score:.0f}%</strong>
                 </div>
             </div>
             """, unsafe_allow_html=True)
             
             # 8. Probability Scores progress bars
             st.markdown(f"""
-            <div style="background-color: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
-                <h3 style="margin-top: 0; color: #f8fafc; font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 6px;">📊 Category Probabilities</h3>
+            <div class="glass-card" style="padding: 20px; margin-bottom: 16px;">
+                <h3 style="margin-top: 0; color: #ffffff; font-size: 1.1rem; border-bottom: 1px solid rgba(212, 175, 55, 0.4); padding-bottom: 6px;">📊 Category Probabilities</h3>
                 <div style="margin-top: 10px;">
                     <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 2px;">
                         <span>At Risk</span>
                         <span>{prob_risk:.1f}%</span>
                     </div>
-                    <div style="background-color: #334155; height: 6px; border-radius: 3px;">
+                    <div style="background-color: rgba(255, 255, 255, 0.1); height: 6px; border-radius: 3px;">
                         <div style="background-color: #ef4444; width: {prob_risk}%; height: 6px; border-radius: 3px;"></div>
                     </div>
                 </div>
@@ -734,7 +907,7 @@ elif menu_selection == "🚨 Early Warning Predictor":
                         <span>Average Performer</span>
                         <span>{prob_avg:.1f}%</span>
                     </div>
-                    <div style="background-color: #334155; height: 6px; border-radius: 3px;">
+                    <div style="background-color: rgba(255, 255, 255, 0.1); height: 6px; border-radius: 3px;">
                         <div style="background-color: #f59e0b; width: {prob_avg}%; height: 6px; border-radius: 3px;"></div>
                     </div>
                 </div>
@@ -743,7 +916,7 @@ elif menu_selection == "🚨 Early Warning Predictor":
                         <span>High Performer</span>
                         <span>{prob_high:.1f}%</span>
                     </div>
-                    <div style="background-color: #334155; height: 6px; border-radius: 3px;">
+                    <div style="background-color: rgba(255, 255, 255, 0.1); height: 6px; border-radius: 3px;">
                         <div style="background-color: #10b981; width: {prob_high}%; height: 6px; border-radius: 3px;"></div>
                     </div>
                 </div>
@@ -753,13 +926,13 @@ elif menu_selection == "🚨 Early Warning Predictor":
         with col_res2:
             # 2 & 9. Why is Student at Risk & SHAP top factors
             st.markdown(f"""
-            <div style="background-color: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
-                <h3 style="margin-top: 0; color: #f8fafc; font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 6px;">🔍 Diagnostics (Why is student at risk?)</h3>
+            <div class="glass-card" style="padding: 20px; margin-bottom: 16px;">
+                <h3 style="margin-top: 0; color: #ffffff; font-size: 1.1rem; border-bottom: 1px solid rgba(212, 175, 55, 0.4); padding-bottom: 6px;">🔍 Diagnostics (Why is student at risk?)</h3>
                 <strong style="color: #ef4444; font-size: 0.85rem; text-transform: uppercase;">Main Risk Factors:</strong>
                 <ul style="color: #cbd5e1; font-size: 0.9rem; padding-left: 15px; margin-top: 5px; margin-bottom: 12px;">
                     {risk_bullets_html}
                 </ul>
-                <strong style="color: #60a5fa; font-size: 0.85rem; text-transform: uppercase;">Top SHAP/LIME Influencing Features:</strong>
+                <strong style="color: #d4af37; font-size: 0.85rem; text-transform: uppercase;">Top SHAP/LIME Influencing Features:</strong>
                 <ol style="color: #cbd5e1; font-size: 0.9rem; padding-left: 15px; margin-top: 5px; margin-bottom: 0;">
                     {top_factors_html}
                 </ol>
@@ -768,8 +941,8 @@ elif menu_selection == "🚨 Early Warning Predictor":
             
             # 3. Personalized Recommendations
             st.markdown(f"""
-            <div style="background-color: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
-                <h3 style="margin-top: 0; color: #f8fafc; font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 6px;">📋 Recommended Actions</h3>
+            <div class="glass-card" style="padding: 20px; margin-bottom: 16px;">
+                <h3 style="margin-top: 0; color: #ffffff; font-size: 1.1rem; border-bottom: 1px solid rgba(212, 175, 55, 0.4); padding-bottom: 6px;">📋 Recommended Actions</h3>
                 <ul style="color: #cbd5e1; font-size: 0.9rem; padding-left: 15px; margin-top: 8px; margin-bottom: 0;">
                     {rec_html}
                 </ul>
