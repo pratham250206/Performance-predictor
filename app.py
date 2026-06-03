@@ -15,6 +15,8 @@ from models.dl_pipeline import StudentDataset, MLPClassifier, HybridCNNLSTM, tra
 from models.explainers import XAIExplainer
 from utils.recommendations import RecommendationEngine
 from utils.report_generator import AcademicReportGenerator
+from utils.db_logger import log_prediction_to_gsheets
+
 
 # ==========================================
 # PAGE SETTINGS & GLASSMORPHISM DESIGN SYSTEM
@@ -606,7 +608,17 @@ elif menu_selection == "🚨 Early Warning Predictor":
         def_w_hours = [12.0]*12
         def_w_logins = [5.0]*12
 
+    st.subheader("👤 Student Profile")
+    col_profile1, col_profile2, col_profile3 = st.columns(3)
+    with col_profile1:
+        g_name = st.text_input("Student Name", value="Jane Doe" if def_gender == "Female" else "John Doe")
+    with col_profile2:
+        g_age = st.number_input("Age", min_value=15, max_value=60, value=def_age, step=1)
+    with col_profile3:
+        g_gender = st.selectbox("Gender", ["Female", "Male"], index=0 if def_gender == "Female" else 1)
+
     col_f1, col_f2 = st.columns(2)
+
     
     with col_f1:
         st.subheader("Academic Features")
@@ -646,11 +658,12 @@ elif menu_selection == "🚨 Early Warning Predictor":
             
         # Build student dictionary
         student_data = {
-            'Gender': def_gender, 'Parental_Education': def_parent, 'Socioeconomic_Status': def_ses, 'Age': def_age,
+            'Gender': g_gender, 'Parental_Education': def_parent, 'Socioeconomic_Status': def_ses, 'Age': g_age,
             'Attendance_Rate': g_att, 'Study_Hours_Per_Week': g_hours, 'Past_Midterm_Score': g_mid, 'Quiz_Average': g_quiz,
             'LMS_Logins': g_logins, 'Forum_Posts': def_forum, 'Resource_Access_Frequency': def_access,
             'Assignment_Submission_Delay': g_delay
         }
+
         
         for w in range(12):
             student_data[f'W{w+1}_Study_Hours'] = weekly_hours_input[w]
@@ -752,6 +765,21 @@ elif menu_selection == "🚨 Early Warning Predictor":
         prob_risk = probs_dl[0] * 100
         prob_avg = probs_dl[1] * 100
         prob_high = probs_dl[2] * 100
+
+        # Google Sheets logging trigger
+        if trigger_eval:
+            success, msg = log_prediction_to_gsheets(
+                student_name=g_name,
+                student_data=student_data,
+                predicted_class_ml=predicted_class_ml,
+                predicted_class_dl=predicted_class_dl,
+                confidence=conf,
+                engagement_level=engagement_level,
+                consistency_score=consistency_score
+            )
+            st.session_state['logging_status'] = (success, msg)
+
+
 
         # Why is student at risk factors
         risk_bullets = []
@@ -859,7 +887,26 @@ elif menu_selection == "🚨 Early Warning Predictor":
         )
 
         st.markdown("## 📊 Artificial Intelligence Diagnostics")
+        
+        # Display Google Sheets connection status if available
+        if 'logging_status' in st.session_state:
+            success, msg = st.session_state['logging_status']
+            if success:
+                st.toast(msg, icon="✅")
+            else:
+                with st.expander("⚠️ Google Sheets Logging Status (Click to expand setup guide)", expanded=False):
+                    st.warning(msg)
+                    st.markdown("""
+                    **How to set up Google Sheets Logging:**
+                    1. Go to the [Google Cloud Console](https://console.cloud.google.com/).
+                    2. Create a project, enable the **Google Sheets API** and **Google Drive API**.
+                    3. Go to **APIs & Services > Credentials** and create a **Service Account**. Generate and download its JSON private key file.
+                    4. Create a new Google Sheet in your Google Drive and share it with the service account's email address (giving it **Editor** access).
+                    5. Open the folder `.streamlit/secrets.toml` in this project and paste your Service Account credentials and Spreadsheet URL into the placeholders.
+                    """)
+        
         col_res1, col_res2 = st.columns(2)
+
         
         with col_res1:
             # 1. Prediction summary card

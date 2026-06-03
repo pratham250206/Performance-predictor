@@ -31,3 +31,17 @@ models/saved/
 *.pt
 *.h5
 *.onnx
+
+# Streamlit secrets (contains private keys/API keys)
+.streamlit/secrets.toml
+.streamlit/
+
+# Private Service Account key files
+performance-predictor-*.json
+*.json
+
+# Generated reports
+Student_*_Academic_Assessment.html
+Student_*_Report.md
+
+
