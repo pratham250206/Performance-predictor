@@ -5,8 +5,6 @@ from torch.utils.data import Dataset, DataLoader
 import pandas as pd
 import numpy as np
 import os
-import pickle
-import time
 from sklearn.preprocessing import StandardScaler
 
 class StudentDataset(Dataset):
@@ -238,7 +236,6 @@ def train_dl_model(model, train_loader, val_loader, epochs=50, lr=0.001):
         else:
             patience_counter += 1
             if patience_counter >= patience:
-                # print(f"Early stopping at epoch {epoch+1}")
                 break
                 
     # Restore best weights

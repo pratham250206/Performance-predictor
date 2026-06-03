@@ -5,8 +5,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import torch
 import os
-import pickle
-from sklearn.metrics import confusion_matrix, accuracy_score, precision_recall_fscore_support
+from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 
 # Custom Imports
 from data.student_data_generator import StudentDataGenerator

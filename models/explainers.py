@@ -141,30 +141,6 @@ class XAIExplainer:
         )
         return fig
 
-    def get_lime_local_plot(self, raw_instance_df, predict_fn, class_idx=0):
-        """
-        Explains a single prediction using LIME and converts it to a Plotly figure.
-        """
-        # Ensure raw_instance is a 1D array matching X_train's columns (preprocessed)
-        # Note: LIME explainer runs on preprocessed data. So we transform first.
-        # Let's get the 1D preprocessed feature array
-        proc_instance = self.model.predict_proba # Wait, LIME takes the preprocessed input
-        
-        # Since self.lime_explainer was trained on X_train (which was passed as preprocessed),
-        # the instance passed to explain_instance must be preprocessed as well.
-        # Let's ensure instance is preprocessed.
-        
-        # Since raw_instance_df is a 1-row DataFrame, we preprocess it
-        # We need the preprocessed numpy array
-        # Let's do that
-        preprocessed_instance = self.X_train[0] # Fallback placeholder structure
-        
-        # In practice: we will pass the preprocessed numpy array of the instance.
-        # Let's write the code to take the preprocessed array.
-        
-        # Wait, let's look at how LIME explain_instance works:
-        # explain_instance(data_row, predict_fn, num_features=10, labels=(class_idx,))
-        pass
 
     def explain_instance_lime(self, preprocessed_instance, class_idx=0):
         """

@@ -4,7 +4,7 @@ import time
 import pickle
 import os
 from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import StandardScaler, OneHotEncoder, LabelEncoder
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, precision_recall_fscore_support, roc_auc_score, confusion_matrix
 
@@ -27,7 +27,6 @@ class MLPipeline:
         self.models = {}
         self.metrics = {}
         self.preprocessor = None
-        self.label_encoder = LabelEncoder()
         
         # Define features
         self.cat_cols = ['Gender', 'Parental_Education', 'Socioeconomic_Status']
