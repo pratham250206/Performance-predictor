@@ -15,6 +15,7 @@ from models.explainers import XAIExplainer
 from utils.recommendations import RecommendationEngine
 from utils.report_generator import AcademicReportGenerator
 from utils.db_logger import log_prediction_to_gsheets
+from utils.batch_predictor import render_bulk_panel
 
 
 # ==========================================
@@ -290,6 +291,11 @@ st.markdown("""
         margin-bottom: 24px;
         box-shadow: 0 8px 32px 0 rgba(16, 185, 129, 0.15);
     }
+    /* Calmer styling */
+    .glass-card:hover, .metric-card:hover, div.stButton > button:hover, div.stDownloadButton > button:hover { transform: none !important; }
+    .glass-card, .metric-card, .glass-card:hover, .metric-card:hover, [data-testid="stChatMessage"], div[data-testid="stExpander"], div.stButton > button, div.stButton > button:hover, div.stDownloadButton > button, div.stDownloadButton > button:hover { box-shadow: none !important; }
+    div.stButton > button, div.stDownloadButton > button { text-transform: none !important; letter-spacing: normal; }
+    h1, h2, h3, h4, h5, h6 { text-shadow: none; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -414,7 +420,7 @@ with st.spinner("Initializing Research Platform and Synthesizing Cohort logs..."
 # ==========================================
 st.sidebar.markdown("""
 <div style="text-align: center; margin-bottom: 20px;">
-    <h2 style="margin: 0; color: #3b82f6 !important;">EduPredict AI</h2>
+    <h2 style="margin: 0; color: #d4af37 !important;">EduPredict AI</h2>
     <span style="font-size: 0.85rem; color: #94a3b8;">Research-Grade Student Analytics</span>
 </div>
 """, unsafe_allow_html=True)
@@ -425,17 +431,18 @@ menu_selection = st.sidebar.radio(
     "Select Desk Panel:",
     [
         "📊 Cohort Analytics Desk",
-        "🚨 Early Warning Predictor"
+        "👤 Check one student",
+        "📂 Check a class"
     ]
 )
 
 # Quick stats in sidebar
 st.sidebar.markdown("<br><hr>", unsafe_allow_html=True)
-st.sidebar.markdown("### Platform Metrics")
-st.sidebar.markdown(f"**Cohort Size:** {len(df)} Students")
+advanced = st.sidebar.expander("Advanced")
+advanced.markdown(f"**Cohort Size:** {len(df)} Students")
 best_model_name = ml_pipeline.compile_leaderboard().iloc[0]['Model Name']
-st.sidebar.markdown(f"**Top ML Model:** {best_model_name}")
-st.sidebar.markdown(f"**Hybrid DL Accuracy:** {dl_results['hybrid_metrics']['Accuracy']:.2%}")
+advanced.markdown(f"**Top ML Model:** {best_model_name}")
+advanced.markdown(f"**Hybrid DL Accuracy:** {dl_results['hybrid_metrics']['Accuracy']:.2%}")
 
 # ==========================================
 # DESK PANEL ROUTING
@@ -481,7 +488,7 @@ if menu_selection == "📊 Cohort Analytics Desk":
     with st.expander("🔍 View Raw Cohort Dataset (Tabular + Temporal Logs)"):
         st.dataframe(df.head(10), use_container_width=True)
         
-    col_a, col_b = st.columns(2)
+    col_a = st.container()
     
     with col_a:
         # Class distribution
@@ -494,7 +501,7 @@ if menu_selection == "📊 Cohort Analytics Desk":
         fig_class.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font=dict(color='#e2e8f0'))
         st.plotly_chart(fig_class, use_container_width=True)
         
-    with col_b:
+    with st.expander("Advanced: feature correlations"):
         # Correlation heatmap
         num_cols_corr = ['Attendance_Rate', 'Study_Hours_Per_Week', 'Past_Midterm_Score', 'Quiz_Average', 
                          'LMS_Logins', 'Forum_Posts', 'Assignment_Submission_Delay', 'LMS_Efficiency_Score', 
@@ -565,8 +572,8 @@ if menu_selection == "📊 Cohort Analytics Desk":
         st.plotly_chart(fig_tl, use_container_width=True)
 
 # --- PANEL 6: EARLY WARNING PREDICTOR ---
-elif menu_selection == "🚨 Early Warning Predictor":
-    st.title("Academic Risk Analytics")
+elif menu_selection == "👤 Check one student":
+    st.title("Check one student")
     st.markdown("Select or build a student profile below to run real-time risk assessment, inspect XAI attributions, and compile counseling reports.")
     
     # Provide templates
@@ -634,16 +641,19 @@ elif menu_selection == "🚨 Early Warning Predictor":
     st.subheader("Weekly Study Trend (12 Weeks)")
     st.markdown("Set the weekly study hours for the student (models sequential patterns).")
     
-    weekly_hours_input = []
-    
-    cols_w = st.columns(12)
-    for idx_w in range(12):
-        with cols_w[idx_w]:
-            wh = st.number_input(f"W{idx_w+1}", min_value=0.0, max_value=50.0, value=def_w_hours[idx_w], step=0.5, key=f"wh_{idx_w}")
-            weekly_hours_input.append(wh)
-            
+    if st.toggle("Use the same hours for every week", key=f"same_{profile_template}"):
+        same = st.number_input("Study hours per week", 0.0, 50.0, float(def_hours), step=0.5, key=f"all_{profile_template}")
+        weekly_hours_input = [same] * 12
+    else:
+        table = st.data_editor(
+            pd.DataFrame([def_w_hours], columns=[f"W{i}" for i in range(1, 13)], index=["Hours"]),
+            column_config={f"W{i}": st.column_config.NumberColumn(min_value=0.0, max_value=50.0, step=0.5, required=True) for i in range(1, 13)},
+            use_container_width=True, key=f"weeks_{profile_template}"
+        )
+        weekly_hours_input = [float(v) for v in table.iloc[0]]
+
     # Process inputs when clicked
-    trigger_eval = st.button("🚨 RUN EVALUATION DIAGNOSTIC", use_container_width=True)
+    trigger_eval = st.button("Predict risk", use_container_width=True)
     
     if trigger_eval or 'eval_completed' in st.session_state:
         st.session_state['eval_completed'] = True
@@ -978,7 +988,7 @@ elif menu_selection == "🚨 Early Warning Predictor":
                 <ul style="color: #cbd5e1; font-size: 0.9rem; padding-left: 15px; margin-top: 5px; margin-bottom: 12px;">
                     {risk_bullets_html}
                 </ul>
-                <strong style="color: #d4af37; font-size: 0.85rem; text-transform: uppercase;">Top SHAP/LIME Influencing Features:</strong>
+                <strong style="color: #d4af37; font-size: 0.85rem; text-transform: uppercase;">Main factors the model looked at:</strong>
                 <ol style="color: #cbd5e1; font-size: 0.9rem; padding-left: 15px; margin-top: 5px; margin-bottom: 0;">
                     {top_factors_html}
                 </ol>
@@ -1008,7 +1018,7 @@ elif menu_selection == "🚨 Early Warning Predictor":
         
         with col_xai:
             st.plotly_chart(fig_weekly, use_container_width=True)
-            with st.expander("🔍 View Detailed SHAP/LIME Local Explainability Chart"):
+            with st.expander("Advanced: how each factor affected the result"):
                 st.plotly_chart(fig_lime, use_container_width=True)
                 
         # Download Academic Report Trigger
@@ -1035,7 +1045,7 @@ elif menu_selection == "🚨 Early Warning Predictor":
         btn_col1, btn_col2 = st.columns(2)
         with btn_col1:
             st.download_button(
-                label="📄 DOWNLOAD PRINTABLE HTML REPORT",
+                label="📄 Download printable report",
                 data=html_report,
                 file_name=f"Student_999_Academic_Assessment.html",
                 mime="text/html",
@@ -1043,9 +1053,17 @@ elif menu_selection == "🚨 Early Warning Predictor":
             )
         with btn_col2:
             st.download_button(
-                label="📝 DOWNLOAD MARKDOWN SUMMARY",
+                label="📝 Download text summary",
                 data=md_report,
                 file_name=f"Student_999_Report.md",
                 mime="text/plain",
                 use_container_width=True
             )
+
+# --- PANEL: BULK CSV PREDICTOR ---
+elif menu_selection == "📂 Check a class":
+    render_bulk_panel(
+        dl_results['hybrid_model'],
+        dl_results['tabular_preprocessor'],
+        sorted(df['Parental_Education'].dropna().unique())
+    )
