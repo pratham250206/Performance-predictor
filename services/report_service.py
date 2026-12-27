@@ -140,19 +140,19 @@ def build_institution_summary_html(df: pd.DataFrame, institution_name: str) -> s
 <meta charset="utf-8">
 <title>{institution_name} — Institution Summary Report</title>
 <style>
-  body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #0F172A; margin: 40px; line-height: 1.5; }}
-  .header {{ border-bottom: 2px solid #2563EB; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; }}
-  h1 {{ margin: 0; font-size: 24px; color: #0F172A; }}
-  h2 {{ font-size: 16px; color: #1E3A8A; margin-top: 28px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; }}
-  .notice {{ background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E40AF; padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 20px; }}
+  body {{ font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #26312D; background: #F4F6F3; margin: 40px; line-height: 1.5; }}
+  .header {{ border-bottom: 2px solid #477C72; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; }}
+  h1 {{ margin: 0; font-size: 24px; color: #26312D; }}
+  h2 {{ font-size: 16px; color: #35665D; margin-top: 28px; border-bottom: 1px solid #DEE5DF; padding-bottom: 6px; }}
+  .notice {{ background: #E7F0EC; border: 1px solid #C5D8D1; color: #35665D; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 20px; }}
   .grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }}
-  .kpi {{ border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px; background: #F8FAFC; }}
-  .kpi .val {{ font-size: 22px; font-weight: 700; color: #0F172A; }}
-  .kpi .lbl {{ font-size: 12px; color: #64748B; text-transform: uppercase; letter-spacing: 0.04em; }}
-  table {{ width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }}
-  th, td {{ text-align: left; padding: 10px; border-bottom: 1px solid #E2E8F0; }}
-  th {{ background: #F1F5F9; font-weight: 600; color: #334155; }}
-  .footer {{ margin-top: 40px; border-top: 1px solid #E2E8F0; padding-top: 12px; font-size: 12px; color: #64748B; }}
+  .kpi {{ border: 1px solid #DEE5DF; border-left: 3px solid #477C72; border-radius: 10px; padding: 14px; background: #FFFFFF; }}
+  .kpi .val {{ font-size: 22px; font-weight: 600; color: #26312D; }}
+  .kpi .lbl {{ font-size: 12px; color: #707B75; text-transform: uppercase; letter-spacing: 0.04em; }}
+  table {{ width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; background: #FFFFFF; }}
+  th, td {{ text-align: left; padding: 10px; border-bottom: 1px solid #DEE5DF; }}
+  th {{ background: #EAEFE9; font-weight: 600; color: #46544D; }}
+  .footer {{ margin-top: 40px; border-top: 1px solid #DEE5DF; padding-top: 12px; font-size: 12px; color: #707B75; }}
 </style>
 </head>
 <body>
@@ -171,9 +171,9 @@ def build_institution_summary_html(df: pd.DataFrame, institution_name: str) -> s
     <div class="kpi"><div class="lbl">Total Students</div><div class="val">{n}</div></div>
     <div class="kpi"><div class="lbl">Avg Attendance</div><div class="val">{att_mean:.1f}%</div></div>
     <div class="kpi"><div class="lbl">Avg Academic Score</div><div class="val">{score_mean:.1f} / 100</div></div>
-    <div class="kpi"><div class="lbl">At Risk</div><div class="val" style="color:#DC2626;">{at_risk}</div></div>
-    <div class="kpi"><div class="lbl">Average Performer</div><div class="val" style="color:#D97706;">{avg_p}</div></div>
-    <div class="kpi"><div class="lbl">High Performer</div><div class="val" style="color:#059669;">{high_p}</div></div>
+    <div class="kpi" style="border-left-color:#A85F51;"><div class="lbl">At Risk</div><div class="val" style="color:#A85F51;">{at_risk}</div></div>
+    <div class="kpi" style="border-left-color:#947538;"><div class="lbl">Average Performer</div><div class="val" style="color:#947538;">{avg_p}</div></div>
+    <div class="kpi" style="border-left-color:#477653;"><div class="lbl">High Performer</div><div class="val" style="color:#477653;">{high_p}</div></div>
   </div>
   <p style="font-size:13.5px; color:#334155;">Average weekly study hours across the selected cohort: <strong>{hours_mean:.1f} hrs/week</strong>.</p>
   <h2>Department Comparison</h2>

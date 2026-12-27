@@ -77,7 +77,7 @@ def render(df: pd.DataFrame, model_status: Dict[str, Any]) -> None:
                 for col, item in zip(cols, recs["interventions"]):
                     with col:
                         st.markdown(
-                            f"<div style='border:1px solid var(--ep-border); border-radius:10px; padding:0.85rem; height:100%; background:var(--ep-bg);'>"
+                            f"<div style='border:1px solid var(--accent-border); border-left:3px solid var(--accent-primary); border-radius:10px; padding:0.9rem; height:100%; background:var(--surface-secondary);'>"
                             f"<div style='margin-bottom:0.3rem;'>{pill_html(item['priority'] + ' Priority', priority_tone(item['priority']))}</div>"
                             f"<div style='font-weight:600; font-size:0.88rem; color:var(--ep-text); margin-bottom:0.25rem;'>{item['title']}</div>"
                             f"<div style='font-size:0.81rem; color:var(--ep-text-secondary); margin-bottom:0.35rem;'>{item['action']}</div>"

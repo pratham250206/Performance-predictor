@@ -112,8 +112,8 @@ def plot_single_student_trend(
                 mode="lines+markers",
                 name="LMS Logins",
                 yaxis="y2",
-                line=dict(color=t["green"], width=2, dash="dot"),
-                marker=dict(size=6, color=t["green"]),
+                line=dict(color="#8FA99A", width=2, dash="dot"),
+                marker=dict(size=6, color="#8FA99A"),
                 hovertemplate="<b>%{x}</b><br>LMS Logins: %{y:.1f}<extra></extra>",
             )
         )
@@ -194,13 +194,13 @@ def plot_correlation_heatmap(df: pd.DataFrame, columns: List[str], title: str = 
             z=corr,
             x=labels,
             y=labels,
-            colorscale="RdBu",
+            colorscale=[[0.0, t["red"]], [0.5, t["surface_alt"]], [1.0, t["primary"]]],
             zmid=0,
             zmin=-1,
             zmax=1,
             text=np.round(corr, 2),
             texttemplate="%{text}",
-            textfont=dict(size=10),
+            textfont=dict(size=10, color=t["text"]),
             hovertemplate="%{y} vs %{x}: <b>%{z:.2f}</b><extra></extra>",
         )
     )
@@ -214,6 +214,7 @@ def plot_correlation_heatmap(df: pd.DataFrame, columns: List[str], title: str = 
 
 
 def plot_confusion_matrix(cm, title: str = "Confusion Matrix", labels: Optional[List[str]] = None) -> go.Figure:
+    t = get_theme_tokens()
     labels = labels or RISK_CLASSES
     z = np.array(cm)
     fig = go.Figure(
@@ -221,7 +222,7 @@ def plot_confusion_matrix(cm, title: str = "Confusion Matrix", labels: Optional[
             z=z,
             x=labels,
             y=labels,
-            colorscale="Blues",
+            colorscale=[[0.0, t["surface_alt"]], [0.45, "#B7CBC4"], [1.0, t["primary"]]],
             text=z,
             texttemplate="%{text}",
             textfont=dict(size=13),

@@ -172,7 +172,7 @@ def render(df: pd.DataFrame, model_status: Dict[str, Any]) -> None:
                         y=[x["feature"] for x in fi],
                         x=[x["importance"] for x in fi],
                         orientation="h",
-                        marker=dict(color=t["green"]),
+                        marker=dict(color=t["primary"]),
                     ))
                     style_plotly_fig(fig_fi, title="Top 15 Features (Phase 3 XGBoost, Set F)", height=380)
                     fig_fi.update_layout(xaxis_title="Feature Importance", margin=dict(l=170, r=20, t=44, b=36))

@@ -18,14 +18,13 @@ from components.charts import (
     style_plotly_fig,
 )
 from components.layout import navigate_to
-from components.theme import get_theme_tokens
+from components.theme import get_chart_series_palette
 from services.data_service import apply_cohort_filters
 
 
 def _plot_section_weekly_compare(df: pd.DataFrame) -> go.Figure:
-    t = get_theme_tokens()
     w_cols = [f"W{i}_Study_Hours" for i in range(1, 13)]
-    palette = [t["primary"], t["green"], t["amber"], t["red"]]
+    palette = get_chart_series_palette()
     fig = go.Figure()
     for i, sec in enumerate(sorted(df["Section"].unique())):
         vals = df[df["Section"] == sec][w_cols].mean().values

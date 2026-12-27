@@ -27,7 +27,7 @@ def render_kpi_card(
     sub_html = f'<div class="ep-kpi-sub">{html.escape(subtext)}</div>' if subtext else ""
     st.markdown(
         f"""
-        <div class="ep-kpi">
+        <div class="ep-kpi" style="border-left-color:{dot};">
             <div class="ep-kpi-top">
                 <span class="ep-kpi-label">{html.escape(label)}</span>
                 <span class="ep-kpi-dot" style="background-color:{dot};"></span>
