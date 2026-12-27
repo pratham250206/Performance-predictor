@@ -12,6 +12,11 @@ MODELS_DIR = "models/saved"
 UI_METADATA_FILE = "ui_metadata.json"
 DL_PREPROCESSOR_FILE = "dl_preprocessor.pkl"
 
+# Canonical feature constants shared across services (avoids stale-module ImportErrors on hot reload)
+POST_HOC_FEATURES: List[str] = ["Risk_Indication_Index"]
+WEEKLY_HOURS_COLS: List[str] = [f"W{i}_Study_Hours" for i in range(1, 13)]
+WEEKLY_LOGINS_COLS: List[str] = [f"W{i}_LMS_Logins" for i in range(1, 13)]
+
 # User display profile (non-authenticated demo session)
 DEMO_USER = {
     "name": "Academic Coordinator",

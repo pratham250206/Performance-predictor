@@ -9,7 +9,7 @@ from typing import List
 import numpy as np
 import pandas as pd
 
-from data.student_data_generator import (
+from config.settings import (
     POST_HOC_FEATURES,
     WEEKLY_HOURS_COLS,
     WEEKLY_LOGINS_COLS,

@@ -21,8 +21,16 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from config.settings import DL_PREPROCESSOR_FILE, MODELS_DIR, RISK_CLASSES, UI_METADATA_FILE
-from data.student_data_generator import POST_HOC_FEATURES, WEEKLY_HOURS_COLS, WEEKLY_LOGINS_COLS, StudentDataGenerator
+from config.settings import (
+    DL_PREPROCESSOR_FILE,
+    MODELS_DIR,
+    POST_HOC_FEATURES,
+    RISK_CLASSES,
+    UI_METADATA_FILE,
+    WEEKLY_HOURS_COLS,
+    WEEKLY_LOGINS_COLS,
+)
+from data.student_data_generator import StudentDataGenerator
 from services.data_service import load_raw_cohort
 from services.feature_engineering import build_feature_set_f
 
