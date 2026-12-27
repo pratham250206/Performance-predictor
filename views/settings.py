@@ -37,18 +37,24 @@ def render(df: pd.DataFrame, model_status: Dict[str, Any]) -> None:
                 st.rerun()
 
         with st.container(border=True):
-            render_section_header("Appearance", "Light mode is recommended for bright classrooms and administrative reviews.")
+            render_section_header("Appearance", "Switch seamlessly between Cloud Sky Blue (Light) and Midnight Blue (Dark). Also accessible in the sidebar.")
             cur_theme = st.session_state.get("theme_mode", "light")
-            selected_theme = st.radio(
+            if st.session_state.get("set_theme_radio") != cur_theme:
+                st.session_state["set_theme_radio"] = cur_theme
+
+            def _on_settings_theme_change() -> None:
+                chosen = st.session_state["set_theme_radio"]
+                st.session_state["theme_mode"] = chosen
+                if "sidebar_theme_radio" in st.session_state:
+                    st.session_state["sidebar_theme_radio"] = chosen
+
+            st.radio(
                 "Color Theme",
                 options=["light", "dark"],
-                format_func=lambda x: "Light (Default — Enterprise Clean)" if x == "light" else "Dark (Low-Light Environment)",
-                index=0 if cur_theme == "light" else 1,
+                format_func=lambda x: "Light — Cloud Sky Blue (Default)" if x == "light" else "Dark — Midnight Blue",
                 key="set_theme_radio",
+                on_change=_on_settings_theme_change,
             )
-            if selected_theme != cur_theme:
-                st.session_state["theme_mode"] = selected_theme
-                st.rerun()
 
     with c2:
         with st.container(border=True):

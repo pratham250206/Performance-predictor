@@ -22,7 +22,18 @@ EduPredict is a modular, production-ready educational analytics and early-warnin
 7. **Recommendations & Interventions** — Student-specific automated recommendations clearly separated from teacher-recorded interventions (honest empty state until a database backend is connected).
 8. **Analytics & Reports** — Attendance vs score analysis, 12-week trends, department/class comparisons, Advanced Analytics (correlation heatmap & summary stats), and HTML/Markdown/CSV exports.
 9. **Model Insights** — Displays verified **Phase 3 independent 20k test results**, Bayes-optimal ceiling comparison, per-class metrics, confusion matrix, blend weights, calibration temperature (`T = 1.0163`), XGBoost feature importances, on-demand SHAP/LIME, and a clearly separated Historical Phase 2 Benchmark tab. **Never trains on page load.**
-10. **Settings** — Institution profile display, academic session preference, functional **Light (default) / Dark theme toggle**, data/model status, controlled retraining, and secret-safe Google Sheets status.
+10. **Settings** — Institution profile display, academic session preference, functional **Light (Cloud Sky Blue, default) / Dark (Midnight Blue)** theme switcher (also available persistently in the sidebar), data/model status, controlled retraining, and secret-safe Google Sheets status.
+
+---
+
+## Dual Theme System
+
+EduPredict uses one centralized design-token system in [`config/settings.py`](config/settings.py) and [`components/theme.py`](components/theme.py) with no scattered page-level color overrides:
+
+- **Light Mode — Cloud Sky Blue (Default):** `#EAF4FF` canvas, `#F8FBFF` cards, `#DCEBFA` sidebar, `#347DBB` primary accent, `#1C3048` navy typography.
+- **Dark Mode — Midnight Blue:** `#080F1B` canvas, `#101C2D` cards, `#0D1929` sidebar, `#60A5FA` primary accent, `#E7F0FC` light typography.
+- **Persistent Theme Switcher:** Toggle **Light / Dark** from the sidebar footer (or Settings) without resetting student inputs, filters, class selection, or assessment results.
+- **Unified Chart & Status Palette:** High Performer (sage green), Average Performer (muted amber), and At Risk (soft terracotta) stay consistent across KPI cards, tables, Plotly charts, XAI figures, and HTML reports, always paired with readable text labels.
 
 ---
 

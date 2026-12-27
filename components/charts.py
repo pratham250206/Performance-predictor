@@ -112,8 +112,8 @@ def plot_single_student_trend(
                 mode="lines+markers",
                 name="LMS Logins",
                 yaxis="y2",
-                line=dict(color="#8FA99A", width=2, dash="dot"),
-                marker=dict(size=6, color="#8FA99A"),
+                line=dict(color=t["secondary_blue"], width=2, dash="dot"),
+                marker=dict(size=6, color=t["secondary_blue"]),
                 hovertemplate="<b>%{x}</b><br>LMS Logins: %{y:.1f}<extra></extra>",
             )
         )
@@ -222,7 +222,7 @@ def plot_confusion_matrix(cm, title: str = "Confusion Matrix", labels: Optional[
             z=z,
             x=labels,
             y=labels,
-            colorscale=[[0.0, t["surface_alt"]], [0.45, "#B7CBC4"], [1.0, t["primary"]]],
+            colorscale=[[0.0, t["surface_alt"]], [0.45, t["secondary_blue"]], [1.0, t["primary"]]],
             text=z,
             texttemplate="%{text}",
             textfont=dict(size=13),

@@ -69,12 +69,36 @@ def render_sidebar(model_status: Dict[str, Any]) -> str:
                 st.session_state["active_page"] = page["id"]
                 st.rerun()
 
-        # Compact status & profile footer
+        # Compact theme switcher, status & profile footer
         st.markdown("<hr>", unsafe_allow_html=True)
+        cur_theme = st.session_state.get("theme_mode", "light")
+        if st.session_state.get("sidebar_theme_radio") != cur_theme:
+            st.session_state["sidebar_theme_radio"] = cur_theme
+
+        def _on_sidebar_theme_change() -> None:
+            chosen = st.session_state["sidebar_theme_radio"]
+            st.session_state["theme_mode"] = chosen
+            if "set_theme_radio" in st.session_state:
+                st.session_state["set_theme_radio"] = chosen
+
+        st.markdown(
+            '<div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:0.25rem; font-weight:500;">Appearance</div>',
+            unsafe_allow_html=True,
+        )
+        st.radio(
+            "Appearance theme",
+            options=["light", "dark"],
+            format_func=lambda x: "Light" if x == "light" else "Dark",
+            horizontal=True,
+            label_visibility="collapsed",
+            key="sidebar_theme_radio",
+            on_change=_on_sidebar_theme_change,
+        )
+
         m_tone = "green" if (model_status.get("phase3_ready") or (model_status["ml_ready"] and model_status["dl_ready"])) else "amber" if model_status["ml_ready"] else "neutral"
         st.markdown(
             f"""
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:0 0.25rem; font-size:0.76rem; color:var(--ep-text-muted);">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0.35rem 0.25rem 0; font-size:0.76rem; color:var(--ep-text-muted);">
                 <span>Models</span>
                 {pill_html(model_status["status_label"], m_tone)}
             </div>

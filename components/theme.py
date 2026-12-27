@@ -1,4 +1,4 @@
-"""Centralized calm sage-and-teal EduPredict CSS theme system and Plotly styling helper."""
+"""Centralized EduPredict dual-theme system: Cloud Sky Blue (Light) & Midnight Blue (Dark)."""
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -32,20 +32,22 @@ def get_chart_series_palette(theme_name: str = None):
 
 
 def inject_theme_css(theme_name: str = None) -> None:
-    """Inject EduPredict's authoritative low-glare CSS custom properties and component styles."""
+    """Inject single authoritative CSS custom-property theme for Cloud Sky Blue / Midnight Blue."""
     t = get_theme_tokens(theme_name)
     is_dark = (theme_name or get_active_theme_name()) == "dark"
-    focus_ring = "rgba(110, 154, 143, 0.26)" if is_dark else "rgba(71, 124, 114, 0.16)"
-    white_text = "#16201D" if is_dark else "#FFFFFF"
+    focus_ring = "rgba(96, 165, 250, 0.24)" if is_dark else "rgba(52, 125, 187, 0.16)"
+    btn_text = t["primary_btn_text"]
 
     css = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {{
-    /* Official EduPredict color system (single source of truth) */
+    /* Official EduPredict Dual Theme Tokens */
     --app-bg: {t['bg']};
+    --app-bg-secondary: {t['bg_secondary']};
     --surface-primary: {t['surface']};
+    --surface-elevated: {t['surface_elevated']};
     --surface-secondary: {t['surface_alt']};
     --sidebar-bg: {t['sidebar_bg']};
     --sidebar-hover: {t['sidebar_hover']};
@@ -57,6 +59,9 @@ def inject_theme_css(theme_name: str = None) -> None:
     --accent-hover: {t['primary_hover']};
     --accent-soft: {t['primary_soft']};
     --accent-border: {t['primary_border']};
+    --secondary-blue: {t['secondary_blue']};
+    --accent-sky: {t['accent_sky']};
+    --input-bg: {t['input_bg']};
     --input-focus: {t['input_focus']};
     --disabled-color: {t['disabled']};
 
@@ -64,6 +69,7 @@ def inject_theme_css(theme_name: str = None) -> None:
     --text-secondary: {t['text_secondary']};
     --text-muted: {t['text_muted']};
     --border-subtle: {t['border']};
+    --divider: {t['divider']};
     --border-strong: {t['border_strong']};
 
     --status-high-bg: {t['green_soft']};
@@ -81,7 +87,7 @@ def inject_theme_css(theme_name: str = None) -> None:
     --shadow-card: {t['shadow']};
     --shadow-sm: {t['shadow_sm']};
 
-    /* Backward-compatible variable aliases used across components & views */
+    /* Component aliases */
     --ep-bg: var(--app-bg);
     --ep-surface: var(--surface-primary);
     --ep-surface-alt: var(--surface-secondary);
@@ -110,7 +116,7 @@ def inject_theme_css(theme_name: str = None) -> None:
     --ep-shadow-sm: var(--shadow-sm);
 }}
 
-/* Targeted font styling so Streamlit Material Symbols icons remain intact */
+/* Targeted font styling so Streamlit Material Symbols icons stay intact */
 html, body, .stApp, p, li, a, input, select, textarea, label, h1, h2, h3, h4, h5, h6, td, th {{
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }}
@@ -118,9 +124,10 @@ html, body, .stApp, p, li, a, input, select, textarea, label, h1, h2, h3, h4, h5
 .stApp {{
     background-color: var(--app-bg) !important;
     color: var(--text-primary) !important;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }}
 
-/* Subtle header preserving native sidebar collapse/expand toggle */
+/* Header bar preserving native sidebar collapse/expand control */
 [data-testid="stHeader"] {{
     background-color: var(--app-bg) !important;
     height: 2.6rem !important;
@@ -151,14 +158,14 @@ small, .caption {{
     color: var(--text-muted);
 }}
 code {{
-    background-color: var(--surface-secondary) !important;
+    background-color: var(--accent-soft) !important;
     color: var(--nav-active-text) !important;
-    border: 1px solid var(--border-subtle) !important;
+    border: 1px solid var(--accent-border) !important;
     border-radius: 5px;
     padding: 0.1rem 0.35rem;
 }}
 
-/* Pale sage sidebar shell */
+/* Sidebar shell */
 [data-testid="stSidebar"] {{
     background-color: var(--sidebar-bg) !important;
     border-right: 1px solid var(--border-subtle) !important;
@@ -169,8 +176,11 @@ code {{
 [data-testid="stSidebarContent"] {{
     background-color: var(--sidebar-bg) !important;
 }}
+[data-testid="stSidebar"] hr {{
+    border-top-color: var(--divider) !important;
+}}
 
-/* Sidebar navigation items */
+/* Sidebar navigation buttons */
 [data-testid="stSidebar"] div.stButton > button {{
     width: 100%;
     text-align: left !important;
@@ -182,16 +192,15 @@ code {{
     font-size: 0.875rem !important;
     font-weight: 500 !important;
     padding: 0.48rem 0.75rem !important;
-    border-radius: 8px !important;
+    border-radius: 10px !important;
     box-shadow: none !important;
     margin-bottom: 0.12rem !important;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }}
 [data-testid="stSidebar"] div.stButton > button:hover {{
     background-color: var(--sidebar-hover) !important;
     color: var(--text-primary) !important;
-    border-color: transparent !important;
-    border-left-color: var(--border-strong) !important;
+    border-left-color: var(--secondary-blue) !important;
 }}
 [data-testid="stSidebar"] div.stButton > button[kind="primary"] {{
     background-color: var(--nav-active-bg) !important;
@@ -206,17 +215,40 @@ code {{
     border-left-color: var(--accent-hover) !important;
 }}
 
+/* Sidebar theme switcher (compact segmented look) */
+[data-testid="stSidebar"] div[role="radiogroup"] {{
+    display: flex;
+    gap: 0.35rem;
+    background-color: var(--app-bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 0.25rem;
+}}
+[data-testid="stSidebar"] div[role="radiogroup"] label {{
+    flex: 1;
+    justify-content: center;
+    padding: 0.28rem 0.4rem !important;
+    border-radius: 7px !important;
+    margin: 0 !important;
+    font-size: 0.8rem !important;
+    color: var(--text-secondary) !important;
+}}
+[data-testid="stSidebar"] div[role="radiogroup"] label:hover {{
+    background-color: var(--sidebar-hover) !important;
+    color: var(--text-primary) !important;
+}}
+
 /* Primary & secondary buttons */
 div.stButton > button, div.stDownloadButton > button {{
-    border-radius: 8px !important;
+    border-radius: 9px !important;
     font-weight: 500 !important;
     font-size: 0.875rem !important;
     padding: 0.46rem 1rem !important;
-    border: 1px solid var(--border-strong) !important;
+    border: 1px solid var(--border-subtle) !important;
     background-color: var(--surface-primary) !important;
     color: var(--text-primary) !important;
     box-shadow: var(--shadow-sm) !important;
-    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }}
 div.stButton > button:hover, div.stDownloadButton > button:hover {{
     border-color: var(--accent-primary) !important;
@@ -226,16 +258,16 @@ div.stButton > button:hover, div.stDownloadButton > button:hover {{
 div.stButton > button[kind="primary"], div.stDownloadButton > button[kind="primary"] {{
     background-color: var(--accent-primary) !important;
     border-color: var(--accent-primary) !important;
-    color: {white_text} !important;
+    color: {btn_text} !important;
 }}
 div.stButton > button[kind="primary"]:hover, div.stDownloadButton > button[kind="primary"]:hover {{
     background-color: var(--accent-hover) !important;
     border-color: var(--accent-hover) !important;
-    color: {white_text} !important;
+    color: {btn_text} !important;
 }}
 div.stButton > button:disabled, div.stDownloadButton > button:disabled {{
     color: var(--disabled-color) !important;
-    border-color: var(--border-subtle) !important;
+    border-color: var(--divider) !important;
     background-color: var(--surface-secondary) !important;
 }}
 div.stButton > button:focus-visible, div.stDownloadButton > button:focus-visible {{
@@ -244,14 +276,14 @@ div.stButton > button:focus-visible, div.stDownloadButton > button:focus-visible
     border-color: var(--input-focus) !important;
 }}
 
-/* Form controls (inputs, selects, textareas) */
+/* Inputs, dropdowns & popovers (prevents white blocks in Dark mode!) */
 div[data-baseweb="select"] > div,
 div[data-baseweb="input"] > div,
 div[data-baseweb="base-input"] > input,
 textarea {{
-    background-color: var(--surface-primary) !important;
-    border-color: var(--border-strong) !important;
-    border-radius: 8px !important;
+    background-color: var(--input-bg) !important;
+    border-color: var(--border-subtle) !important;
+    border-radius: 9px !important;
     color: var(--text-primary) !important;
 }}
 div[data-baseweb="select"] > div:focus-within,
@@ -260,8 +292,23 @@ textarea:focus {{
     border-color: var(--input-focus) !important;
     box-shadow: 0 0 0 3px {focus_ring} !important;
 }}
+div[data-baseweb="popover"] > div,
+ul[role="listbox"],
+div[data-testid="stPopoverBody"] {{
+    background-color: var(--surface-elevated) !important;
+    border-color: var(--border-subtle) !important;
+    color: var(--text-primary) !important;
+}}
+li[role="option"] {{
+    color: var(--text-primary) !important;
+    background-color: transparent !important;
+}}
+li[role="option"]:hover, li[role="option"][aria-selected="true"] {{
+    background-color: var(--accent-soft) !important;
+    color: var(--nav-active-text) !important;
+}}
 
-/* Selected multiselect chips — pale teal instead of harsh coral/blue */
+/* Multiselect chips */
 span[data-baseweb="tag"] {{
     background-color: var(--accent-soft) !important;
     color: var(--nav-active-text) !important;
@@ -272,10 +319,13 @@ span[data-baseweb="tag"] svg {{
     fill: var(--nav-active-text) !important;
 }}
 
-/* Sliders, checkboxes, radios, toggles & progress bar */
+/* Labels, sliders, checkboxes, radios & progress bar */
+label, [data-testid="stWidgetLabel"] p {{
+    color: var(--text-secondary) !important;
+}}
 div[data-testid="stSlider"] [role="slider"] {{
     background-color: var(--accent-primary) !important;
-    border-color: var(--surface-primary) !important;
+    border-color: var(--surface-elevated) !important;
 }}
 div[data-testid="stProgress"] > div > div > div > div {{
     background-color: var(--accent-primary) !important;
@@ -284,10 +334,10 @@ input[type="checkbox"]:checked, input[type="radio"]:checked {{
     accent-color: var(--accent-primary) !important;
 }}
 
-/* Bulk CSV upload dropzone — pale teal with muted dashed border */
+/* Bulk CSV upload zone */
 div[data-testid="stFileUploaderDropzone"] {{
     background-color: var(--accent-soft) !important;
-    border: 1.5px dashed var(--input-focus) !important;
+    border: 1.5px dashed var(--secondary-blue) !important;
     border-radius: 12px !important;
     color: var(--text-primary) !important;
 }}
@@ -310,14 +360,14 @@ button[data-baseweb="tab"]:hover {{
     color: var(--text-primary) !important;
 }}
 button[data-baseweb="tab"][aria-selected="true"] {{
-    color: var(--accent-hover) !important;
+    color: var(--accent-primary) !important;
     font-weight: 600 !important;
 }}
 div[data-baseweb="tab-highlight"] {{
     background-color: var(--accent-primary) !important;
 }}
 
-/* Expanders & bordered containers */
+/* Cards, expanders & bordered panels */
 div[data-testid="stExpander"] {{
     background-color: var(--surface-primary) !important;
     border: 1px solid var(--border-subtle) !important;
@@ -327,21 +377,28 @@ div[data-testid="stExpander"] {{
 div[data-testid="stVerticalBlockBorderWrapper"] {{
     background-color: var(--surface-primary) !important;
     border: 1px solid var(--border-subtle) !important;
-    border-radius: 12px !important;
+    border-radius: 14px !important;
     box-shadow: var(--shadow-sm) !important;
 }}
 
-/* Tables & dataframes */
+/* Dataframes */
 div[data-testid="stDataFrame"] {{
     border: 1px solid var(--border-subtle) !important;
-    border-radius: 10px !important;
+    border-radius: 12px !important;
     background-color: var(--surface-primary) !important;
 }}
 
-/* Dividers */
+/* Alerts & metric overrides */
+div[data-testid="stAlert"] {{
+    border-radius: 10px !important;
+    border: 1px solid var(--border-subtle) !important;
+    background-color: var(--surface-elevated) !important;
+    color: var(--text-primary) !important;
+}}
+
 hr {{
     border: none !important;
-    border-top: 1px solid var(--border-subtle) !important;
+    border-top: 1px solid var(--divider) !important;
     margin: 1.25rem 0 !important;
 }}
 
@@ -351,15 +408,15 @@ hr {{
     align-items: center;
     gap: 0.65rem;
     padding: 0.25rem 0.25rem 0.85rem 0.25rem;
-    border-bottom: 1px solid var(--border-subtle);
-    margin-bottom: 0.85rem;
+    border-bottom: 1px solid var(--divider);
+    margin-bottom: 0.75rem;
 }}
 .ep-logo-mark {{
     width: 34px;
     height: 34px;
-    border-radius: 9px;
+    border-radius: 10px;
     background-color: var(--accent-primary);
-    color: {white_text};
+    color: {btn_text};
     display: flex;
     align-items: center;
     justify-content: center;
@@ -390,7 +447,7 @@ hr {{
     color: var(--text-muted);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    padding: 0.75rem 0.65rem 0.28rem 0.65rem;
+    padding: 0.72rem 0.65rem 0.26rem 0.65rem;
 }}
 
 .ep-profile-card {{
@@ -399,8 +456,8 @@ hr {{
     gap: 0.65rem;
     padding: 0.6rem 0.65rem;
     border: 1px solid var(--border-subtle);
-    border-radius: 10px;
-    background-color: var(--surface-secondary);
+    border-radius: 11px;
+    background-color: var(--surface-primary);
     margin-top: 0.55rem;
 }}
 .ep-avatar {{
@@ -444,22 +501,23 @@ hr {{
 }}
 .ep-page-desc {{
     font-size: 0.9rem;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     margin: 0.3rem 0 0 0;
 }}
 
-/* Soft-white KPI cards with subtle narrow left accent border */
+/* KPI cards with subtle 3px semantic left accent */
 .ep-kpi {{
     background-color: var(--surface-primary);
     border: 1px solid var(--border-subtle);
     border-left: 3px solid var(--accent-primary);
-    border-radius: 12px;
+    border-radius: 13px;
     padding: 1.05rem 1.15rem;
     box-shadow: var(--shadow-sm);
     height: 100%;
-    transition: border-color 0.15s ease;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
 }}
 .ep-kpi:hover {{
+    background-color: var(--surface-elevated);
     border-color: var(--border-strong);
 }}
 .ep-kpi-top {{
@@ -469,7 +527,7 @@ hr {{
     margin-bottom: 0.42rem;
 }}
 .ep-kpi-label {{
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 500;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -490,7 +548,7 @@ hr {{
 }}
 .ep-kpi-sub {{
     font-size: 0.78rem;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     margin-top: 0.3rem;
 }}
 
@@ -503,11 +561,11 @@ hr {{
 }}
 .ep-section-desc {{
     font-size: 0.83rem;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     margin: 0 0 0.75rem 0;
 }}
 
-/* Status & category pills (muted, accessible, text always preserved) */
+/* Status & category pills */
 .ep-pill {{
     display: inline-flex;
     align-items: center;
@@ -524,12 +582,12 @@ hr {{
 .ep-pill-amber {{ background: var(--status-average-bg); color: var(--status-average-text); border-color: var(--status-average-border); }}
 .ep-pill-red {{ background: var(--status-risk-bg); color: var(--status-risk-text); border-color: var(--status-risk-border); }}
 .ep-pill-blue {{ background: var(--accent-soft); color: var(--nav-active-text); border-color: var(--accent-border); }}
-.ep-pill-neutral {{ background: var(--surface-secondary); color: var(--text-secondary); border-color: var(--border-subtle); }}
+.ep-pill-neutral {{ background: var(--app-bg-secondary); color: var(--text-secondary); border-color: var(--border-subtle); }}
 
 /* Notice & prediction banners */
 .ep-banner {{
-    padding: 0.8rem 1.05rem;
-    border-radius: 10px;
+    padding: 0.82rem 1.05rem;
+    border-radius: 12px;
     font-size: 0.85rem;
     line-height: 1.48;
     border: 1px solid var(--border-subtle);
@@ -558,7 +616,7 @@ hr {{
     width: 100%;
     height: 8px;
     border-radius: 9999px;
-    background-color: var(--surface-secondary);
+    background-color: var(--app-bg-secondary);
     border: 1px solid var(--border-subtle);
     overflow: hidden;
 }}
@@ -570,10 +628,10 @@ hr {{
 /* Empty states */
 .ep-empty {{
     border: 1px dashed var(--border-strong);
-    border-radius: 12px;
+    border-radius: 13px;
     padding: 2rem 1.5rem;
     text-align: center;
-    background-color: var(--surface-secondary);
+    background-color: var(--surface-primary);
     margin: 0.75rem 0;
 }}
 .ep-empty-title {{
@@ -584,7 +642,7 @@ hr {{
 }}
 .ep-empty-desc {{
     font-size: 0.84rem;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     max-width: 480px;
     margin: 0 auto;
 }}
@@ -612,7 +670,7 @@ hr {{
 
 
 def style_plotly_fig(fig: go.Figure, title: str = None, height: int = 340, theme_name: str = None) -> go.Figure:
-    """Apply EduPredict's calm, transparent sage-and-teal styling to any Plotly figure."""
+    """Apply consistent Cloud Sky Blue / Midnight Blue styling to any Plotly figure."""
     t = get_theme_tokens(theme_name)
     layout_kwargs = dict(
         paper_bgcolor="rgba(0,0,0,0)",
@@ -631,11 +689,11 @@ def style_plotly_fig(fig: go.Figure, title: str = None, height: int = 340, theme
             y=1.02,
             xanchor="right",
             x=1.0,
-            font=dict(size=11, color=t["text_muted"]),
+            font=dict(size=11, color=t["text_secondary"]),
             bgcolor="rgba(0,0,0,0)",
         ),
         hoverlabel=dict(
-            bgcolor=t["surface"],
+            bgcolor=t["surface_elevated"],
             bordercolor=t["border"],
             font=dict(color=t["text"], size=12),
         ),
