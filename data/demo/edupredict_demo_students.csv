@@ -1,0 +1,37 @@
+Student_Name,Gender,Age,Attendance_Rate,Past_Midterm_Score,Quiz_Average,Study_Hours_Per_Week,LMS_Logins,Assignment_Submission_Delay,Forum_Posts,Resource_Access_Frequency,Parental_Education,Socioeconomic_Status,W1_Study_Hours,W2_Study_Hours,W3_Study_Hours,W4_Study_Hours,W5_Study_Hours,W6_Study_Hours,W7_Study_Hours,W8_Study_Hours,W9_Study_Hours,W10_Study_Hours,W11_Study_Hours,W12_Study_Hours
+Aarohi Sharma,Female,20,96,91,93,19.0,92,-3.0,9,230,Bachelor Degree,Medium,16.0,17.0,18.0,18.0,19.0,19.0,20.0,20.0,21.0,21.0,22.0,22.0
+Liam Brooks,Male,21,94,88,90,17.5,86,-2.5,8,215,Master Degree,High,16.0,16.0,17.0,17.0,18.0,18.0,18.0,18.0,19.0,19.0,20.0,20.0
+Ananya Patel,Female,22,95,89,92,18.5,88,-2.0,10,240,PhD,High,17.0,17.0,18.0,18.0,18.0,19.0,19.0,19.0,20.0,20.0,20.0,21.0
+Ethan Chen,Male,19,92,85,89,16.5,80,-1.5,7,195,Bachelor Degree,Medium,15.0,15.0,16.0,16.0,16.0,17.0,17.0,17.0,18.0,18.0,18.0,19.0
+Maya Nair,Female,20,93,87,88,17.0,82,-2.0,8,205,High School,Low,15.0,16.0,16.0,17.0,17.0,17.0,18.0,18.0,18.0,19.0,19.0,19.0
+Noah Garcia,Male,23,91,84,86,16.0,78,-1.0,6,185,Associate Degree,Medium,14.0,15.0,15.0,16.0,16.0,16.0,16.0,17.0,17.0,17.0,18.0,18.0
+Riya Verma,Female,21,82,72,83,14.0,68,-0.5,6,165,Bachelor Degree,Medium,7.0,8.0,9.0,10.0,12.0,13.0,14.0,15.0,17.0,18.0,19.0,20.0
+Daniel Kim,Male,20,79,68,79,13.5,62,0.0,5,150,Associate Degree,Medium,6.0,7.0,8.0,9.0,11.0,12.0,14.0,15.0,16.0,18.0,19.0,20.0
+Sofia Morales,Female,22,85,76,86,15.0,74,-1.0,7,175,High School,Low,8.0,9.0,10.0,11.0,13.0,14.0,15.0,16.0,18.0,19.0,20.0,21.0
+Arjun Singh,Male,19,80,70,77,12.5,58,0.5,4,140,Master Degree,High,5.0,6.0,7.0,9.0,10.0,12.0,13.0,14.0,16.0,17.0,18.0,19.0
+Hannah Foster,Female,24,84,74,82,13.0,65,-0.5,5,155,Bachelor Degree,Medium,6.0,7.0,8.0,10.0,11.0,12.0,13.0,14.0,16.0,17.0,18.0,18.0
+Kabir Iyer,Male,21,74,66,76,12.0,60,0.0,4,132,Associate Degree,Low,5.0,6.0,7.0,8.0,9.0,11.0,12.0,13.0,15.0,16.0,17.0,18.0
+Priya Das,Female,20,81,69,71,11.0,48,0.5,4,118,Bachelor Degree,Medium,11.0,10.5,11.0,11.5,11.0,10.5,11.0,11.5,11.0,10.5,11.0,11.0
+Lucas Hayes,Male,22,79,67,68,10.5,44,1.0,3,108,High School,Medium,10.0,10.5,11.0,10.0,10.5,10.0,11.0,10.5,10.0,10.5,10.0,10.5
+Chloe Bennett,Female,21,83,71,70,11.5,50,0.5,4,122,Associate Degree,Medium,11.0,12.0,11.5,11.0,12.0,11.0,11.5,11.0,12.0,11.5,11.0,11.0
+Omar Khan,Male,23,78,65,69,10.0,46,1.0,3,110,Bachelor Degree,Low,10.0,9.5,10.0,10.5,10.0,9.5,10.0,10.5,10.0,9.5,10.0,10.0
+Zara Rao,Female,19,82,68,72,11.0,52,0.0,5,125,Master Degree,High,10.5,11.0,11.0,11.5,11.0,11.0,11.5,11.0,10.5,11.0,11.0,11.5
+David Park,Male,20,77,64,67,9.5,42,1.5,3,102,High School,Medium,9.0,9.5,10.0,9.5,9.0,10.0,9.5,9.0,9.5,10.0,9.5,9.0
+Kavya Mehta,Female,21,76,63,66,10.0,45,2.0,3,105,Bachelor Degree,Medium,3.0,16.0,4.0,15.0,5.0,17.0,3.0,14.0,6.0,15.0,4.0,13.0
+Mateo Cruz,Male,22,74,61,64,9.5,40,2.5,2,92,Associate Degree,Low,16.0,3.0,15.0,2.0,14.0,4.0,16.0,3.0,13.0,2.0,15.0,4.0
+Neha Gupta,Female,20,80,66,68,10.5,47,1.5,4,112,High School,Medium,4.0,14.0,15.0,3.0,16.0,4.0,5.0,17.0,3.0,14.0,15.0,5.0
+Samuel Reed,Male,24,72,60,62,9.0,38,2.0,2,88,Bachelor Degree,Medium,14.0,4.0,13.0,3.0,15.0,2.0,12.0,5.0,14.0,3.0,13.0,4.0
+Diya Kulkarni,Female,19,86,56,58,9.0,44,1.0,3,100,Associate Degree,Medium,8.0,10.0,7.0,11.0,8.0,10.0,9.0,7.0,10.0,8.0,9.0,8.0
+Vikram Joshi,Male,23,88,54,55,8.5,98,1.5,5,220,Bachelor Degree,High,8.0,9.0,8.0,9.0,8.0,9.0,8.0,9.0,8.0,9.0,8.0,9.0
+Jordan Rivera,Male,22,58,48,51,5.0,20,4.5,1,40,High School,Low,10.0,9.5,8.5,7.5,6.5,5.5,4.5,4.0,3.0,2.5,2.0,1.5
+Grace Ellis,Female,21,61,51,49,5.5,24,4.0,1,46,Bachelor Degree,Medium,11.0,10.0,9.0,8.0,7.0,6.0,5.0,4.5,3.5,2.5,2.0,1.5
+Leo Carter,Male,20,54,44,46,4.5,16,5.5,0,32,Associate Degree,Medium,9.0,8.0,7.0,6.5,5.5,4.5,4.0,3.0,2.5,2.0,1.5,1.0
+Amara Khan,Female,23,63,52,50,6.0,26,3.8,1,52,High School,Low,11.5,10.0,9.0,8.0,7.0,6.0,5.5,4.5,3.5,3.0,2.5,2.0
+Ryan Collins,Male,21,56,46,48,4.8,18,5.0,1,36,Bachelor Degree,High,9.5,8.5,8.0,7.0,6.0,5.0,4.0,3.5,2.5,2.0,1.5,1.0
+Nadia Lopez,Female,19,60,49,47,5.2,22,4.2,1,44,Associate Degree,Medium,10.0,9.0,8.0,7.5,6.5,5.5,5.0,4.0,3.0,2.5,2.0,1.5
+Isaac Ward,Male,24,52,42,44,4.0,14,6.5,0,28,High School,Low,5.0,4.5,4.5,4.0,4.0,3.5,3.5,3.0,3.0,2.5,2.5,2.0
+Meera Sharma,Female,20,59,47,45,4.5,19,5.8,1,38,Bachelor Degree,Medium,6.0,5.5,5.0,4.5,4.5,4.0,3.5,3.5,3.0,2.5,2.5,2.0
+Caleb Foster,Male,22,55,45,43,4.2,15,6.0,0,30,Associate Degree,Medium,5.5,5.0,5.0,4.5,4.0,4.0,3.5,3.0,3.0,2.5,2.0,2.0
+Sana Patel,Female,21,64,53,52,6.2,28,3.5,2,56,High School,Low,8.0,7.5,7.0,6.5,6.0,5.5,5.5,5.0,4.5,4.5,4.0,3.5
+Dev Nair,Male,23,62,50,49,5.8,25,4.0,1,50,Bachelor Degree,Medium,7.5,7.0,6.5,6.0,6.0,5.5,5.0,4.5,4.5,4.0,3.5,3.0
+Tessa Brooks,Female,20,66,55,54,6.5,30,3.2,2,60,Master Degree,High,8.0,8.0,7.5,7.0,6.5,6.0,5.5,5.5,5.0,4.5,4.0,4.0

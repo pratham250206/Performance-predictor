@@ -10,6 +10,7 @@ Thumbs.db
 # Environments
 .env
 .venv
+.venv_*
 env/
 venv/
 ENV/
@@ -25,23 +26,32 @@ venv.bak/
 *.sln
 *.swp
 
-# ML Models and weights (regenerated at runtime)
-models/saved/
-*.pkl
-*.pt
-*.h5
-*.onnx
+# Local caches, training outputs, and large backups (kept locally, not pushed)
+catboost_info/
+backups/
+data/generated/
+experiments/
 
-# Streamlit secrets (contains private keys/API keys)
+# Legacy Phase 2 model binaries (300+ MB; kept locally/backed up)
+models/saved/*.pkl
+models/saved/*.pt
+models/saved/mlp/
+models/saved/hybrid_cnn_lstm/
+models/saved/hybridcnnlstm/
+models/saved/ui_metadata.json
+
+# Keep compact verified Phase 3 production ensemble (< 5 MB) tracked for zero-training deployment
+!models/saved/phase3_ensemble/
+!models/saved/phase3_ensemble/**
+
+# Secrets and credentials (never commit)
 .streamlit/secrets.toml
 .streamlit/
-
-# Private Service Account key files
 performance-predictor-*.json
-*.json
+*credentials*.json
+*service_account*.json
+*secret*.json
 
-# Generated reports
+# Generated ad-hoc reports
 Student_*_Academic_Assessment.html
 Student_*_Report.md
-
-

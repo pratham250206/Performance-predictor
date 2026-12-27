@@ -1,0 +1,41 @@
+{
+  "blend_candidates": [
+    "Logistic Regression",
+    "LightGBM",
+    "XGBoost",
+    "CatBoost",
+    "HistGradientBoosting",
+    "Hybrid CNN-LSTM v2",
+    "Residual Gated MLP",
+    "BiLSTM + Attention",
+    "Gated GRU Net",
+    "TabSeq Transformer"
+  ],
+  "blend_weights": {
+    "Logistic Regression": 0.52196,
+    "LightGBM": 0.0,
+    "XGBoost": 0.10679,
+    "CatBoost": 0.0,
+    "HistGradientBoosting": 0.0,
+    "Hybrid CNN-LSTM v2": 0.0,
+    "Residual Gated MLP": 0.01818,
+    "BiLSTM + Attention": 0.24114,
+    "Gated GRU Net": 0.0,
+    "TabSeq Transformer": 0.11192
+  },
+  "temperature_scaling_T": 1.01632,
+  "soft_vote_members": [
+    "Logistic Regression",
+    "LightGBM",
+    "CatBoost",
+    "Hybrid CNN-LSTM v2",
+    "BiLSTM + Attention"
+  ],
+  "stacking_members": [
+    "Logistic Regression",
+    "LightGBM",
+    "XGBoost",
+    "CatBoost",
+    "HistGradientBoosting"
+  ]
+}

@@ -70,8 +70,8 @@ def validate(raw, education_levels):
     return df, errors
 
 
-def predict(df, model, preprocessor):
-    """Score all rows with the hybrid model, as the single-student panel does."""
+def predict(df, model, preprocessor, seq_scaler=None):
+    """Score all rows with the hybrid model, reusing fitted training sequence scaling when provided."""
     hours = df[WEEKS].to_numpy(dtype=float)
     total = hours.sum(axis=1, keepdims=True)
     share = np.divide(hours, total, out=np.full_like(hours, 1 / 12), where=total > 0)
@@ -81,7 +81,13 @@ def predict(df, model, preprocessor):
     features[LOGINS] = logins
     features = StudentDataGenerator().engineer_features(features)
     tabular = preprocessor.transform(features.drop(columns=WEEKS + LOGINS))
-    sequence = np.stack([hours / 20.0, logins / 30.0], axis=2).astype(np.float32)
+    raw_seq = np.stack([hours, logins], axis=2).astype(np.float32)
+    if seq_scaler is not None:
+        mean = np.asarray(seq_scaler['mean'], dtype=np.float32)
+        std = np.maximum(np.asarray(seq_scaler['std'], dtype=np.float32), 1e-6)
+        sequence = ((raw_seq - mean) / std).astype(np.float32)
+    else:
+        sequence = np.stack([hours / 20.0, logins / 30.0], axis=2).astype(np.float32)
 
     model.eval()
     with torch.no_grad():
